@@ -144,6 +144,7 @@ public final class ShapeManager {
 		}
 
 		float healthShare = player.getHealth() / player.getMaxHealth();
+		boolean flying = player.getAbilities().flying;
 		clear(player);
 		player.setAttached(SoulData.SHAPE, state);
 		player.setAttached(SoulData.BOOK, SoulData.book(player).withLast(form.id()));
@@ -152,6 +153,14 @@ public final class ShapeManager {
 		player.setHealth(Math.max(1.0F, healthShare * player.getMaxHealth()));
 		player.stopUsingItem();
 		player.resetFallDistance();
+		if (flying && form.has(Trait.FLIGHT)) {
+			// From one flying form to the next without falling out of the sky.
+			player.getAbilities().mayfly = true;
+			player.getAbilities().flying = true;
+			player.getAbilities().setFlyingSpeed(form.flySpeed());
+			player.onUpdateAbilities();
+		}
+
 		startTimer(player, Timers.SHIFT, Config.get().shiftCooldownSeconds * 20);
 		burst(player, ModSounds.SHIFT);
 		Relations.calmDown(player);
@@ -328,9 +337,9 @@ public final class ShapeManager {
 		double width = player.getBbWidth() * 0.5;
 		double height = player.getBbHeight() * 0.5;
 		ServerLevel level = player.level();
-		int count = (int)Math.clamp(20.0 + width * height * 40.0, 20.0, 90.0);
+		int count = (int)Math.clamp(14.0 + width * height * 30.0, 14.0, 60.0);
 		level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, player.getX(), player.getY() + height, player.getZ(), count, width, height * 0.6, width, 0.03);
-		level.sendParticles(ParticleTypes.POOF, player.getX(), player.getY() + height, player.getZ(), count / 2, width, height * 0.6, width, 0.02);
+		level.sendParticles(ParticleTypes.POOF, player.getX(), player.getY() + height, player.getZ(), count / 8, width, height * 0.6, width, 0.02);
 		sound(player, sound, 1.0F);
 	}
 

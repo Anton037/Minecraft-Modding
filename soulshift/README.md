@@ -4,6 +4,10 @@
 
 A shape shifting mod for Minecraft Java **26.4.1** (Fabric). Defeat a mob to collect its soul, open your Soul Book and turn into it, with its body, voice, strengths, weaknesses and special abilities. There are 91 forms.
 
+![The Soul Book](docs/soul-book.png)
+
+![A spider, a dragon, a creeper and a ghast, all of them players](docs/forms.png)
+
 ## How it works
 
 | Key | What it does |
@@ -26,7 +30,7 @@ Mobs from other mods work too. They get a form made from their own health, damag
 ## Installing
 
 1. Install [Fabric Loader](https://fabricmc.net/use/installer/) for Minecraft 26.4.1.
-2. Put the [Fabric API](https://modrinth.com/mod/fabric-api) and `soulshift-1.0.0.jar` into the `mods` folder.
+2. Put the [Fabric API](https://modrinth.com/mod/fabric-api) and `soulshift-1.0.0+26.4.1.jar` into the `mods` folder.
 
 For multiplayer, the server and every player need both.
 
@@ -58,7 +62,7 @@ For multiplayer, the server and every player need both.
 Needs JDK 25.
 
 ```
-./gradlew assemble          # the mod: build/libs/soulshift-1.0.0.jar
+./gradlew assemble          # the mod: build/libs/soulshift-1.0.0+26.4.1.jar
 ./gradlew runClient         # try it
 ./gradlew runGameTest       # rules, tested on a real server
 ./gradlew runClientGameTest # looks, tested in a real client, with screenshots

@@ -2,6 +2,6 @@
   "required": true,
   "package": "dev.soulshift.client.mixin",
   "compatibilityLevel": "JAVA_25",
-  "client": [],
+  "client": ["AbstractClientPlayerMixin", "BlazeInvoker", "CameraMixin", "ClientLevelMixin", "CreeperAccessor", "EndermanAccessor", "EntityInvoker", "EntityPortraitWidgetMixin", "EntityRenderDispatcherMixin", "EntityRendererMixin", "FirstPersonHandsAndItemsRendererMixin", "LevelExtractorMixin", "LivingEntityRendererInvoker", "LivingEntityRendererMixin", "ShulkerInvoker", "SpellcasterIllagerAccessor"],
   "injectors": { "defaultRequire": 1 }
 }

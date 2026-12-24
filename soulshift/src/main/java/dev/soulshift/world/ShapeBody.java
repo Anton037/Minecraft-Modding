@@ -31,6 +31,8 @@ public final class ShapeBody {
 		"VillagerData", "weather_state", "Strength", "powered"
 	);
 	private static final int CUBE_SIZE = 1;
+	/** Entities normally get an id when they enter the world, which a body never does. Reading a missing id throws. */
+	private static final int NO_ID = -1;
 
 	private ShapeBody() {
 	}
@@ -58,6 +60,7 @@ public final class ShapeBody {
 				return null;
 			}
 
+			body.setId(NO_ID);
 			CompoundTag tag = look.copy();
 			tag.putInt("Size", CUBE_SIZE);
 			try (ProblemReporter.ScopedCollector problems = new ProblemReporter.ScopedCollector(Soulshift.LOG)) {
