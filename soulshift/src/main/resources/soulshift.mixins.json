@@ -1,0 +1,18 @@
+{
+  "required": true,
+  "package": "dev.soulshift.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "AvatarMixin",
+    "EntityMixin",
+    "LivingEntityAccessor",
+    "LivingEntityMixin",
+    "MobAccessor",
+    "PlayerMixin",
+    "PoisonMobEffectMixin",
+    "RegenerationMobEffectMixin",
+    "TargetingConditionsMixin",
+    "WitherMobEffectMixin"
+  ],
+  "injectors": { "defaultRequire": 1 }
+}

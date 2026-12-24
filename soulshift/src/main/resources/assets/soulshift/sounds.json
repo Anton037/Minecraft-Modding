@@ -1,0 +1,38 @@
+{
+  "soul_collect": {
+    "subtitle": "subtitles.soulshift.soul_collect",
+    "sounds": [
+      "soulshift:soul_collect"
+    ]
+  },
+  "shift": {
+    "subtitle": "subtitles.soulshift.shift",
+    "sounds": [
+      "soulshift:shift"
+    ]
+  },
+  "unshift": {
+    "subtitle": "subtitles.soulshift.unshift",
+    "sounds": [
+      "soulshift:unshift"
+    ]
+  },
+  "soul_break": {
+    "subtitle": "subtitles.soulshift.soul_break",
+    "sounds": [
+      "soulshift:soul_break"
+    ]
+  },
+  "mastery": {
+    "subtitle": "subtitles.soulshift.mastery",
+    "sounds": [
+      "soulshift:mastery"
+    ]
+  },
+  "book_open": {
+    "subtitle": "subtitles.soulshift.book_open",
+    "sounds": [
+      "soulshift:book_open"
+    ]
+  }
+}

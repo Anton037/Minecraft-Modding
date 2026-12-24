@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "soulshift",
+  "version": "${version}",
+  "name": "Soulshift",
+  "description": "Kill it. Collect its soul. Become it. Shape shift into every mob you have slain, with its strengths, abilities and weaknesses.",
+  "authors": ["Anton037"],
+  "contact": { "sources": "https://github.com/Anton037/Minecraft-Modding" },
+  "license": "All-Rights-Reserved",
+  "icon": "assets/soulshift/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["dev.soulshift.Soulshift"],
+    "client": ["dev.soulshift.client.SoulshiftClient"]
+  },
+  "mixins": [
+    "soulshift.mixins.json",
+    { "config": "soulshift.client.mixins.json", "environment": "client" }
+  ],
+  "depends": {
+    "fabricloader": ">=${loader}",
+    "minecraft": "~${minecraft}",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}
