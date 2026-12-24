@@ -27,11 +27,16 @@ import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.DefaultAttributes;
 import net.minecraft.world.entity.ai.targeting.TargetingConditions;
+import net.minecraft.world.entity.animal.golem.IronGolem;
 import net.minecraft.world.entity.monster.zombie.Zombie;
+import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -246,5 +251,70 @@ public final class SoulshiftServerTests {
 
 		helper.assertTrue(player.getHealth() > 5.0F, "poison did not heal over time: " + player.getHealth());
 		done(helper, player);
+	}
+
+	/** Puts a player high above the ground, where nothing blocks the sky. */
+	private static void standInTheOpen(final GameTestHelper helper, final ServerPlayer player) {
+		player.snapTo(helper.absoluteVec(new Vec3(4.5, 40.0, 4.5)));
+		player.setNoGravity(true);
+	}
+
+	@GameTest(maxTicks = 100)
+	public void undeadFormsBurnInTheSun(final GameTestHelper helper) {
+		ServerPlayer bare = player(helper);
+		ServerPlayer helmet = player(helper);
+		ServerPlayer husk = player(helper);
+		become(helper, bare, EntityTypes.ZOMBIE);
+		become(helper, helmet, EntityTypes.ZOMBIE);
+		become(helper, husk, EntityTypes.HUSK);
+		helmet.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
+		for (ServerPlayer player : List.of(bare, helmet, husk)) {
+			standInTheOpen(helper, player);
+		}
+
+		helper.runAfterDelay(40, () -> {
+			helper.assertTrue(helper.getLevel().canSeeSky(bare.blockPosition()), "the test spot has no sky");
+			helper.assertTrue(bare.isOnFire(), "zombie form does not burn in the sun");
+			helper.assertTrue(!helmet.isOnFire(), "a helmet should protect");
+			helper.assertTrue(!husk.isOnFire(), "husk form should not burn");
+			helper.getLevel().getServer().getPlayerList().remove(helmet);
+			helper.getLevel().getServer().getPlayerList().remove(husk);
+			done(helper, bare);
+		});
+	}
+
+	@GameTest(maxTicks = 100)
+	public void golemsHuntMonsterForms(final GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		IronGolem golem = helper.spawnWithNoFreeWill(EntityTypes.IRON_GOLEM, 2, 2, 2);
+		golem.setNoAi(false);
+		helper.runAfterDelay(30, () -> {
+			helper.assertTrue(golem.getTarget() == null, "golem attacks a human");
+			become(helper, player, EntityTypes.SKELETON);
+		});
+		helper.runAfterDelay(60, () -> {
+			helper.assertTrue(golem.getTarget() == player, "golem ignores a skeleton form");
+			done(helper, player);
+		});
+	}
+
+	@GameTest(maxTicks = 200)
+	public void villagersRunFromZombieForms(final GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		for (int x = -10; x <= 18; x++) {
+			for (int z = -10; z <= 18; z++) {
+				helper.getLevel().setBlockAndUpdate(helper.absolutePos(new BlockPos(x, 60, z)), Blocks.STONE.defaultBlockState());
+			}
+		}
+
+		player.snapTo(helper.absoluteVec(new Vec3(4.5, 61.0, 4.5)));
+		player.setNoGravity(true);
+		Villager villager = helper.spawn(EntityTypes.VILLAGER, new BlockPos(6, 61, 5));
+		become(helper, player, EntityTypes.ZOMBIE);
+		helper.succeedWhen(() -> {
+			helper.assertTrue(villager.distanceTo(player) > 6.0F, "villager stays: " + villager.distanceTo(player));
+			villager.discard();
+			helper.getLevel().getServer().getPlayerList().remove(player);
+		});
 	}
 }
