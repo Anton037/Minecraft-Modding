@@ -7,6 +7,7 @@ import net.minecraft.network.chat.Component;
 public enum Trait {
 	// movement
 	FLIGHT(Kind.GOOD), GLIDE(Kind.GOOD), NO_FALL_DAMAGE(Kind.GOOD), CLIMB(Kind.GOOD), BOUNCY(Kind.GOOD), WEB_WALKER(Kind.GOOD), LAVA_WALK(Kind.GOOD),
+	SWIFT_SWIMMER(Kind.GOOD),
 	// survival
 	WATER_BREATHING(Kind.GOOD), FIRE_IMMUNE(Kind.GOOD), FREEZE_IMMUNE(Kind.GOOD), POISON_IMMUNE(Kind.GOOD), WITHER_IMMUNE(Kind.GOOD),
 	NIGHT_VISION(Kind.GOOD), IRON_STOMACH(Kind.GOOD), GRAZER(Kind.GOOD), ECHOLOCATION(Kind.GOOD),

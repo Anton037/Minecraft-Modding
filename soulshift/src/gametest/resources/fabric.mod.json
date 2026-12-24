@@ -5,7 +5,7 @@
   "name": "Soulshift tests",
   "environment": "*",
   "entrypoints": {
-    "fabric-gametest": ["dev.soulshift.test.SoulshiftServerTests"]
+    "fabric-gametest": ["dev.soulshift.test.SoulshiftServerTests", "dev.soulshift.test.SoulshiftAbilityTests"]
   },
   "depends": { "soulshift": "*" }
 }
