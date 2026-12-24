@@ -1,0 +1,250 @@
+package dev.soulshift.test;
+
+import com.mojang.authlib.GameProfile;
+import dev.soulshift.data.SoulBook;
+import dev.soulshift.data.SoulData;
+import dev.soulshift.form.Ability;
+import dev.soulshift.form.Form;
+import dev.soulshift.form.Forms;
+import dev.soulshift.world.ShapeBody;
+import dev.soulshift.world.ShapeManager;
+import io.netty.channel.embedded.EmbeddedChannel;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.locale.Language;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.Connection;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.DefaultAttributes;
+import net.minecraft.world.entity.ai.targeting.TargetingConditions;
+import net.minecraft.world.entity.monster.zombie.Zombie;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+
+/** Runs on a real server. {@code gradlew runGameTest} */
+public final class SoulshiftServerTests {
+	private static ServerPlayer player(final GameTestHelper helper) {
+		CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "soul-tester"), false);
+		ServerPlayer player = new ServerPlayer(helper.getLevel().getServer(), helper.getLevel(), cookie.gameProfile(), cookie.clientInformation());
+		Connection connection = new Connection(PacketFlow.SERVERBOUND);
+		new EmbeddedChannel(connection);
+		helper.getLevel().getServer().getPlayerList().placeNewPlayer(connection, player, cookie);
+		player.setGameMode(GameType.SURVIVAL);
+		player.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
+		player.snapTo(helper.absoluteVec(new Vec3(4.5, 2.0, 4.5)));
+		return player;
+	}
+
+	private static void done(final GameTestHelper helper, final ServerPlayer player) {
+		helper.getLevel().getServer().getPlayerList().remove(player);
+		helper.succeed();
+	}
+
+	private static Form form(final EntityType<?> type) {
+		return Forms.of(type);
+	}
+
+	private static void become(final GameTestHelper helper, final ServerPlayer player, final EntityType<?> type) {
+		helper.assertTrue(ShapeManager.shift(player, form(type), new CompoundTag(), 1), "could not shift into " + type);
+	}
+
+	@GameTest
+	public void killingUnlocksTheForm(final GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		for (int kill = 1; kill <= SoulBook.Soul.MASTERY_2; kill++) {
+			Zombie zombie = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, 2, 2, 2);
+			zombie.hurtServer(helper.getLevel(), player.damageSources().playerAttack(player), 1000.0F);
+			SoulBook.Soul soul = SoulData.book(player).get(form(EntityTypes.ZOMBIE).id());
+			helper.assertTrue(soul != null, "no soul after a kill");
+			helper.assertValueEqual(soul.kills(), kill, "kills");
+			helper.assertValueEqual(soul.mastery(), kill >= SoulBook.Soul.MASTERY_2 ? 2 : 1, "mastery");
+		}
+
+		done(helper, player);
+	}
+
+	@GameTest
+	public void lockedFormsAreRefused(final GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		ShapeManager.requestShift(player, form(EntityTypes.ZOMBIE).id());
+		helper.assertTrue(SoulData.shape(player) == null, "shifted into a form without its soul");
+		ShapeManager.unlock(player, form(EntityTypes.ZOMBIE), 1);
+		ShapeManager.requestShift(player, form(EntityTypes.ZOMBIE).id());
+		helper.assertTrue(SoulData.shape(player) != null, "could not shift into an unlocked form");
+		done(helper, player);
+	}
+
+	@GameTest
+	public void undeadEffectsAreReversed(final GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		become(helper, player, EntityTypes.ZOMBIE);
+		player.setHealth(10.0F);
+		MobEffects.POISON.value().applyEffectTick(helper.getLevel(), player, 0);
+		helper.assertValueEqual(player.getHealth(), 11.0F, "health after poison");
+		MobEffects.INSTANT_DAMAGE.value().applyInstantaneousEffect(helper.getLevel(), null, null, player, 0, 1.0);
+		helper.assertTrue(player.getHealth() > 11.0F, "harming did not heal");
+		player.setHealth(10.0F);
+		MobEffects.REGENERATION.value().applyEffectTick(helper.getLevel(), player, 0);
+		helper.assertTrue(player.getHealth() < 10.0F, "regeneration did not hurt");
+		ShapeManager.unshift(player, false);
+		player.setHealth(10.0F);
+		MobEffects.REGENERATION.value().applyEffectTick(helper.getLevel(), player, 0);
+		helper.assertValueEqual(player.getHealth(), 11.0F, "human health after regeneration");
+		done(helper, player);
+	}
+
+	@GameTest
+	public void formBreaksInsteadOfDeath(final GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		become(helper, player, EntityTypes.ZOMBIE);
+		player.hurtServer(helper.getLevel(), player.damageSources().generic(), 1000.0F);
+		helper.assertTrue(player.isAlive(), "player died in a form");
+		helper.assertTrue(SoulData.shape(player) == null, "form did not break");
+		helper.assertValueEqual(player.getMaxHealth(), 20.0F, "max health as a human");
+		done(helper, player);
+	}
+
+	@GameTest
+	public void monstersAreFooledUntilProvoked(final GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		Zombie zombie = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, 3, 2, 4);
+		TargetingConditions sight = TargetingConditions.forCombat().ignoreLineOfSight();
+		helper.assertTrue(sight.test(helper.getLevel(), zombie, player), "zombie should see a human");
+		become(helper, player, EntityTypes.ZOMBIE);
+		helper.assertTrue(!sight.test(helper.getLevel(), zombie, player), "zombie should ignore a zombie form");
+		zombie.setLastHurtByMob(player);
+		helper.assertTrue(sight.test(helper.getLevel(), zombie, player), "zombie should fight back");
+		done(helper, player);
+	}
+
+	@GameTest
+	public void bigFormsNeedRoom(final GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		BlockPos roof = BlockPos.containing(player.position()).above(2);
+		helper.getLevel().setBlockAndUpdate(roof, Blocks.STONE.defaultBlockState());
+		boolean shifted = ShapeManager.shift(player, form(EntityTypes.IRON_GOLEM), new CompoundTag(), 1);
+		helper.getLevel().setBlockAndUpdate(roof, Blocks.AIR.defaultBlockState());
+		helper.assertTrue(!shifted, "iron golem fit under a two block roof");
+		done(helper, player);
+	}
+
+	@GameTest
+	public void everyFormCanBeWornAndUsed(final GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		List<String> problems = new ArrayList<>();
+		for (EntityType<?> type : BuiltInRegistries.ENTITY_TYPE) {
+			Form form = Forms.of(type);
+			if (form == null) {
+				continue;
+			}
+
+			player.snapTo(helper.absoluteVec(new Vec3(4.5, 40.0, 4.5)));
+			String name = form.id().getPath();
+			try {
+				if (!ShapeManager.shift(player, form, new CompoundTag(), 3)) {
+					problems.add(name + ": refused");
+					continue;
+				}
+
+				LivingEntity body = ShapeBody.of(player);
+				if (body == null || body.getType() != type) {
+					problems.add(name + ": wrong body");
+				}
+
+				if (Math.abs(player.getMaxHealth() - (form.health() + 4.0)) > 0.01) {
+					problems.add(name + ": health " + player.getMaxHealth());
+				}
+
+				if (player.getBbHeight() > form.maxHeight() + 0.01F || player.getEyeHeight() > player.getBbHeight()) {
+					problems.add(name + ": size " + player.getBbWidth() + "x" + player.getBbHeight() + " eyes " + player.getEyeHeight());
+				}
+
+				player.tick();
+				for (Ability ability : form.abilities()) {
+					ability.action().use(player, 3);
+				}
+
+				ShapeManager.unshift(player, false);
+				if (player.getMaxHealth() != 20.0F || player.getAbilities().mayfly || Math.abs(player.getBbHeight() - 1.8F) > 0.01F) {
+					problems.add(name + ": left something behind");
+				}
+			} catch (RuntimeException e) {
+				problems.add(name + ": " + e);
+				e.printStackTrace();
+				ShapeManager.unshift(player, false);
+			}
+		}
+
+		helper.assertTrue(problems.isEmpty(), Component.literal(String.join("; ", problems)));
+		done(helper, player);
+	}
+
+	@GameTest
+	public void everyMobHasAHandMadeForm(final GameTestHelper helper) {
+		List<String> missing = new ArrayList<>();
+		for (EntityType<?> type : BuiltInRegistries.ENTITY_TYPE) {
+			if (DefaultAttributes.hasSupplier(type) && Forms.of(type) != null && !Forms.catalog().containsKey(EntityType.getKey(type))) {
+				missing.add(EntityType.getKey(type).getPath());
+			}
+		}
+
+		helper.assertTrue(missing.isEmpty(), Component.literal("no form for: " + String.join(", ", missing)));
+		helper.succeed();
+	}
+
+	@GameTest
+	public void everythingHasAName(final GameTestHelper helper) {
+		Language language = Language.getInstance();
+		List<String> missing = new ArrayList<>();
+		for (Form form : Forms.catalog().values()) {
+			for (Ability ability : form.abilities()) {
+				for (String suffix : List.of("", ".desc")) {
+					String key = "ability.soulshift." + ability.id() + suffix;
+					if (!language.has(key) && !missing.contains(key)) {
+						missing.add(key);
+					}
+				}
+			}
+		}
+
+		for (var trait : dev.soulshift.form.Trait.values()) {
+			for (String suffix : List.of("", ".desc")) {
+				if (!language.has(trait.key() + suffix)) {
+					missing.add(trait.key() + suffix);
+				}
+			}
+		}
+
+		helper.assertTrue(missing.isEmpty(), Component.literal("missing texts: " + String.join(", ", missing)));
+		helper.succeed();
+	}
+
+	@GameTest(maxTicks = 100)
+	public void poisonOverTimeHealsUndead(final GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		become(helper, player, EntityTypes.ZOMBIE);
+		player.setHealth(5.0F);
+		player.addEffect(new MobEffectInstance(MobEffects.POISON, 200, 2));
+		for (int i = 0; i < 40; i++) {
+			player.doTick();
+		}
+
+		helper.assertTrue(player.getHealth() > 5.0F, "poison did not heal over time: " + player.getHealth());
+		done(helper, player);
+	}
+}

@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "soulshift-test",
+  "version": "1",
+  "name": "Soulshift tests",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-gametest": ["dev.soulshift.test.SoulshiftServerTests"]
+  },
+  "depends": { "soulshift": "*" }
+}
