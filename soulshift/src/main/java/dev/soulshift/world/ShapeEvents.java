@@ -25,12 +25,16 @@ public final class ShapeEvents {
 				Form form = SoulData.form(player);
 				if (form != null && player.isAlive()) {
 					TraitTicker.tick(player, form);
+					Metamorphosis.tick(player, form);
 				}
 			}
 
 			Tasks.tick(server);
 		});
-		ServerLifecycleEvents.SERVER_STOPPED.register(server -> Tasks.clear());
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+			Tasks.clear();
+			Metamorphosis.clear();
+		});
 
 		ServerLivingEntityEvents.AFTER_DEATH.register((victim, source) -> {
 			LivingEntity killer = source.getEntity() instanceof LivingEntity living ? living : victim.getKillCredit();
@@ -77,7 +81,8 @@ public final class ShapeEvents {
 		});
 
 		ServerPlayerEvents.ALLOW_DEATH.register(
-			(player, source, amount) -> !Config.get().soulBreak || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || !ShapeManager.breakForm(player)
+			(player, source, amount) -> source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
+				|| !Metamorphosis.rise(player, source) && (!Config.get().soulBreak || !ShapeManager.breakForm(player))
 		);
 		ServerPlayerEvents.JOIN.register(ShapeManager::restore);
 		ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {

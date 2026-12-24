@@ -11,6 +11,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import org.jspecify.annotations.Nullable;
 
 /** Everything that defines what it means to be a certain mob. Immutable; built with {@link #of}. */
 public final class Form {
@@ -30,6 +31,8 @@ public final class Form {
 	private final Set<Trait> traits;
 	private final List<Stat> stats;
 	private final List<Ability> abilities;
+	private final List<Change> changes;
+	private final int landSeconds;
 
 	private Form(final Builder b) {
 		this.type = b.type;
@@ -42,9 +45,16 @@ public final class Form {
 		this.maxWidth = b.maxWidth;
 		this.maxHeight = b.maxHeight;
 		this.boss = b.boss;
+		if (b.traits.contains(Trait.WATER_BREATHING)) {
+			// Gills say it all.
+			b.traits.remove(Trait.BREATHLESS);
+		}
+
 		this.traits = Set.copyOf(b.traits);
 		this.stats = List.copyOf(b.stats);
 		this.abilities = List.copyOf(b.abilities);
+		this.changes = List.copyOf(b.changes);
+		this.landSeconds = b.landSeconds;
 	}
 
 	public static Builder of(final EntityType<? extends LivingEntity> type) {
@@ -116,6 +126,26 @@ public final class Form {
 		return this.abilities;
 	}
 
+	/** What the world can turn this form into. */
+	public List<Change> changes() {
+		return this.changes;
+	}
+
+	public @Nullable Change change(final Change.Cause cause) {
+		for (Change change : this.changes) {
+			if (change.cause() == cause) {
+				return change;
+			}
+		}
+
+		return null;
+	}
+
+	/** How long a form that dries out lasts on land. */
+	public int landSeconds() {
+		return this.landSeconds;
+	}
+
 	public static final class Builder {
 		private final EntityType<? extends LivingEntity> type;
 		private double health = 20.0;
@@ -129,6 +159,8 @@ public final class Form {
 		private final EnumSet<Trait> traits = EnumSet.noneOf(Trait.class);
 		private final List<Stat> stats = new ArrayList<>();
 		private final List<Ability> abilities = new ArrayList<>();
+		private final List<Change> changes = new ArrayList<>();
+		private int landSeconds = 30;
 
 		private Builder(final EntityType<? extends LivingEntity> type) {
 			this.type = type;
@@ -193,6 +225,17 @@ public final class Form {
 			}
 
 			this.abilities.addAll(List.of(abilities));
+			return this;
+		}
+
+		public Builder becomes(final Change.Cause cause, final EntityType<? extends LivingEntity> into) {
+			this.changes.add(new Change(cause, into));
+			return this;
+		}
+
+		public Builder driesOutAfter(final int seconds) {
+			this.landSeconds = seconds;
+			this.traits.add(Trait.DRIES_OUT);
 			return this;
 		}
 

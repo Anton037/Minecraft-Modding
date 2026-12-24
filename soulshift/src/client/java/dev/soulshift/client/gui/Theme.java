@@ -50,6 +50,28 @@ final class Theme {
 		"...###..."
 	};
 
+	private static final String[] GUIDE_SHAPE = {
+		".###.###.",
+		"#...#...#",
+		"#.#.#.#.#",
+		"#...#...#",
+		"#.#.#.#.#",
+		"#...#...#",
+		"####.####",
+		"....#...."
+	};
+	private static final String[] GEAR_SHAPE = {
+		"...###...",
+		".#.###.#.",
+		"..#####..",
+		"###...###",
+		"###...###",
+		"###...###",
+		"..#####..",
+		".#.###.#.",
+		"...###..."
+	};
+
 	private Theme() {
 	}
 
@@ -119,6 +141,16 @@ final class Theme {
 	/** 7 x 7 star. */
 	static void star(final GuiGraphicsExtractor g, final int x, final int y, final int color) {
 		shape(g, STAR_SHAPE, x, y, color);
+	}
+
+	/** 9 x 8 open book. */
+	static void guide(final GuiGraphicsExtractor g, final int x, final int y, final int color) {
+		shape(g, GUIDE_SHAPE, x, y, color);
+	}
+
+	/** 9 x 9 gear. */
+	static void gear(final GuiGraphicsExtractor g, final int x, final int y, final int color) {
+		shape(g, GEAR_SHAPE, x, y, color);
 	}
 
 	/** 9 x 10 flame with a face. */

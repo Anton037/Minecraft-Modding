@@ -1,5 +1,6 @@
 package dev.soulshift.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import dev.soulshift.data.ShapeState;
 import dev.soulshift.data.SoulData;
 import dev.soulshift.form.Trait;
@@ -14,6 +15,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.monster.zombie.Zombie;
+import net.minecraft.world.entity.npc.villager.Villager;
 import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -117,5 +121,11 @@ abstract class PlayerMixin extends LivingEntity implements ShapeBody.Holder {
 				cir.setReturnValue(sound);
 			}
 		}
+	}
+
+	/** Villagers killed by a zombie form may rise again, as after the bite of a real one. */
+	@ModifyReturnValue(method = "killedEntity", at = @At("RETURN"))
+	private boolean soulshift$infect(final boolean original, final ServerLevel level, final LivingEntity victim, final DamageSource source) {
+		return victim instanceof Villager && this.soulshift$body() instanceof Zombie zombie ? zombie.killedEntity(level, victim, source) && original : original;
 	}
 }

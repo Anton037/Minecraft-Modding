@@ -16,8 +16,14 @@ A form must never be just a costume: each one changes how you play, for better a
 
 ## Rules
 - Undead: Poison, Wither and Harming **heal**; Healing and Regeneration **hurt**. Many burn in the sun unless they wear a helmet.
+- Bodies follow the game's own mob tags: what cannot drown, fall, freeze or be poisoned in the game cannot as a form either.
+  The test `formsAreAsToughAsTheRealMobs` compares the whole catalog with the tags. Two deliberate differences: breezes do not drown
+  (vanilla ones do, but wind has no lungs), and undead forms are never immune to Poison or Wither, because both heal them.
+- Transformations (`Change`, `Metamorphosis`): water and powder snow take as long as for the real mobs, and leaving stops them. Lightning
+  works at once. Piglins and hoglins would zombify within 15 seconds outside the Nether, which would make them useless, so for them it happens
+  at a deadly blow instead of a Soul Break. A transformation unlocks the new soul.
 - Mob reactions: monsters ignore a monster or animal form until you hit them. Golems hunt monster forms, wolves hunt
-  sheep and skeleton forms, foxes hunt chicken forms, villagers run from zombie and illager forms, creepers run from cats, skeletons from wolves.
+  sheep and skeleton forms, foxes hunt chicken forms, villagers run from zombie and illager forms, creepers run from cats, skeletons from wolves, spiders from armadillos.
 - Soul Break: dying in a form does not kill you. The form shatters, you are human again with 6 health, and shifting is locked for 60 s.
   Void and /kill still kill.
 - A form needs room: you cannot shift into something that does not fit where you stand.
@@ -35,5 +41,5 @@ A form must never be just a costume: each one changes how you play, for better a
 - `form/` what a form is (`Form`, `Trait`, `Ability`, `Forms`), and `FormCatalog` with the actual content
 - `ability/` implementations of the abilities
 - `data/` what is saved and synced (`SoulBook`, `ShapeState`, `Timers`)
-- `world/` rules running on the server (`ShapeManager`, `TraitTicker`, `Relations`, `Tasks`)
-- `client/` rendering, Soul Book screen, HUD, toasts
+- `world/` rules running on the server (`ShapeManager`, `TraitTicker`, `Metamorphosis`, `Relations`, `Tasks`)
+- `client/` rendering, Soul Book, guide and settings screens, HUD, toasts

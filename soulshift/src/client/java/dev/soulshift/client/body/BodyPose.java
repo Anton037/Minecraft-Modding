@@ -49,6 +49,7 @@ final class BodyPose {
 	/** Also pushes nearby players on the client, so it must never reach a body. */
 	private static final byte EVENT_RAVAGER_ROAR = 69;
 	private static final int SHULKER_OPEN = 30;
+	private static final int SHAKE_TICKS = 25;
 	private static final int SHULKER_WIDE_OPEN = 100;
 
 	private int anim;
@@ -57,6 +58,7 @@ final class BodyPose {
 	private Pose heldPose = Pose.STANDING;
 	private int poseLeft;
 	private boolean wasOnGround = true;
+	private int shaking;
 
 	void reset() {
 		this.anim = 0;
@@ -65,6 +67,7 @@ final class BodyPose {
 		this.heldPose = Pose.STANDING;
 		this.poseLeft = 0;
 		this.wasOnGround = true;
+		this.shaking = 0;
 	}
 
 	void play(final LivingEntity mob, final int id) {
@@ -110,6 +113,7 @@ final class BodyPose {
 				}
 			}
 			case BodyAnims.SWING -> this.swing(mob);
+			case BodyAnims.SHAKE -> this.shaking = SHAKE_TICKS;
 			default -> {
 			}
 		}
@@ -192,6 +196,7 @@ final class BodyPose {
 
 	/** Runs after the mob's tick. */
 	void after(final LivingEntity mob) {
+		this.shaking = Math.max(0, this.shaking - 1);
 		if (this.poseLeft > 0) {
 			this.poseLeft--;
 		}
@@ -199,6 +204,11 @@ final class BodyPose {
 		if (this.left > 0 && --this.left == 0 && this.anim == BodyAnims.CHARGE && mob instanceof Goat) {
 			mob.handleEntityEvent(EVENT_RAM_END);
 		}
+	}
+
+	/** Mobs that are about to turn into something else shiver, like frozen ones. */
+	boolean shaking() {
+		return this.shaking > 0;
 	}
 
 	private static void armadillo(final Armadillo armadillo, final boolean hidden) {

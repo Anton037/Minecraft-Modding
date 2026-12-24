@@ -167,6 +167,42 @@ public final class ShapeManager {
 		return true;
 	}
 
+	/** The world turns the player into another form. They learn it that way, if they did not know it. Returns false when it does not fit here. */
+	static boolean transform(final ServerPlayer player, final Form into, final CompoundTag look) {
+		SoulBook.Soul known = SoulData.book(player).get(into.id());
+		CompoundTag wanted = known != null && look.isEmpty() ? known.look() : look;
+		LivingEntity body = ShapeBody.create(into, wanted, player.level());
+		if (body == null
+			|| !player.level().noCollision(player, ShapeBody.dimensions(into, body, Pose.STANDING).makeBoundingBox(player.position()).deflate(1.0E-4))
+			|| !shift(player, into, wanted, known == null ? 1 : known.mastery())) {
+			return false;
+		}
+
+		if (known == null) {
+			player.setAttached(SoulData.BOOK, SoulData.book(player).withKill(into.id(), wanted));
+			sound(player, ModSounds.SOUL_COLLECT, 0.8F);
+			ServerPlayNetworking.send(player, new SoulGainedPayload(into.id(), true, 1));
+		}
+
+		return true;
+	}
+
+	/** Same form, new look. The Soul Book remembers it. */
+	static void restyle(final ServerPlayer player, final CompoundTag look) {
+		ShapeState shape = SoulData.shape(player);
+		if (shape == null) {
+			return;
+		}
+
+		player.setAttached(SoulData.SHAPE, new ShapeState(shape.form(), look, shape.mastery()));
+		SoulBook.Soul soul = SoulData.book(player).get(shape.form());
+		if (soul != null) {
+			player.setAttached(SoulData.BOOK, SoulData.book(player).with(shape.form(), new SoulBook.Soul(soul.kills(), soul.favorite(), look)));
+		}
+
+		burst(player, ModSounds.SHIFT);
+	}
+
 	/** Back to human. */
 	public static void unshift(final ServerPlayer player, final boolean effects) {
 		if (SoulData.shape(player) == null) {
@@ -329,7 +365,7 @@ public final class ShapeManager {
 		}
 	}
 
-	private static void startTimer(final ServerPlayer player, final String name, final int ticks) {
+	static void startTimer(final ServerPlayer player, final String name, final int ticks) {
 		player.setAttached(SoulData.TIMERS, SoulData.timers(player).start(name, player.level().getGameTime(), ticks));
 	}
 

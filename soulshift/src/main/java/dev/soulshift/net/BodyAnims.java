@@ -26,6 +26,8 @@ public final class BodyAnims {
 	public static final int CHARGE = 1007;
 	/** Plain arm swing or bite. */
 	public static final int SWING = 1008;
+	/** About to turn into something else; lasts a little over a second and is sent again until it is over. */
+	public static final int SHAKE = 1009;
 
 	private BodyAnims() {
 	}
