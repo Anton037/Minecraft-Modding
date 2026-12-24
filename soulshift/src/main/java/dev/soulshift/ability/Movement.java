@@ -69,6 +69,7 @@ public final class Movement {
 			return false;
 		}
 
+		player.stopRiding();
 		Fx.on(player, ParticleTypes.PORTAL, 40, 0.4);
 		Fx.sound(player, SoundEvents.ENDERMAN_TELEPORT);
 		player.teleportTo(spot.x, spot.y, spot.z);
@@ -97,6 +98,7 @@ public final class Movement {
 	}
 
 	private static boolean skip(final ServerPlayer player, final int mastery) {
+		player.stopRiding();
 		for (int i = 0; i < 16; i++) {
 			double x = player.getX() + (player.getRandom().nextDouble() - 0.5) * 16.0;
 			double y = Math.max(player.level().getMinY(), player.getY() + (player.getRandom().nextDouble() - 0.5) * 6.0);
@@ -123,6 +125,7 @@ public final class Movement {
 		for (double far = PHASE_RANGE + mastery; far >= 1.5; far -= 0.5) {
 			Vec3 spot = player.position().add(look.scale(far));
 			if (Targets.fits(player, player, spot)) {
+				player.stopRiding();
 				Vec3 from = player.getBoundingBox().getCenter();
 				player.teleportTo(spot.x, spot.y, spot.z);
 				player.resetFallDistance();

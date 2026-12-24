@@ -17,6 +17,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.npc.villager.AbstractVillager;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -236,14 +237,14 @@ public final class Strikes {
 		return true;
 	}
 
-	/** Steals what a mob holds in its hand. */
+	/** Steals what a mob holds in its hand. Villagers only show their goods, and what a mob would never drop is not real either. */
 	private static boolean snatch(final ServerPlayer player, final int mastery) {
-		if (!(Targets.looked(player, 5.0) instanceof Mob target) || Summons.isSummon(target)) {
+		if (!(Targets.looked(player, 5.0) instanceof Mob target) || Summons.isSummon(target) || target instanceof AbstractVillager) {
 			return false;
 		}
 
 		ItemStack loot = target.getItemBySlot(EquipmentSlot.MAINHAND);
-		if (loot.isEmpty()) {
+		if (loot.isEmpty() || target.getDropChances().byEquipment(EquipmentSlot.MAINHAND) <= 0.0F) {
 			return false;
 		}
 

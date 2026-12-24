@@ -288,6 +288,7 @@
   "message.soulshift.busy": "You cannot shift while riding or sleeping",
   "message.soulshift.broken": "This form cannot be worn",
   "message.soulshift.no_room": "Not enough room here for this form: %s",
+  "message.soulshift.no_room_human": "A human does not fit in here. Find more room first.",
   "message.soulshift.broke": "Your form shattered: %s",
   "command.soulshift.unlocked_all": "%s now has every soul",
   "command.soulshift.unlocked": "%s now has the soul: %s",

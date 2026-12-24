@@ -39,7 +39,8 @@ public final class Summons {
 	/** Marks quick shots in a row that should all count, although a creature is normally protected for a moment after a hit. */
 	private static final String BURST_TAG = "soulshift.burst";
 	private static final double LEASH = 10.0;
-	private static final AttachmentType<Bond> BOND = AttachmentRegistry.create(Soulshift.id("bond"), b -> b.persistent(Bond.CODEC));
+	/** "Copy on death" also covers a zombie that turns into another kind. */
+	private static final AttachmentType<Bond> BOND = AttachmentRegistry.create(Soulshift.id("bond"), b -> b.persistent(Bond.CODEC).copyOnDeath());
 	private static final List<Mob> ACTIVE = new ArrayList<>();
 
 	private record Bond(UUID owner, long until) {

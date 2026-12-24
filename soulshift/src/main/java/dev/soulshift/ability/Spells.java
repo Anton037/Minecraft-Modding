@@ -22,6 +22,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.entity.animal.wolf.WolfSoundVariants;
+import net.minecraft.world.entity.monster.Silverfish;
 import net.minecraft.world.entity.projectile.EvokerFangs;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -180,12 +181,17 @@ public final class Spells {
 	}
 
 	private static boolean swarm(final ServerPlayer player, final int mastery) {
-		if (Summons.call(player, EntityTypes.SILVERFISH, 3 + mastery, 20, Targets.looked(player, 16.0), mob -> { }) == 0) {
+		if (Summons.call(player, EntityTypes.SILVERFISH, 3 + mastery, 20, Targets.looked(player, 16.0), Spells::keepOutOfWalls) == 0) {
 			return false;
 		}
 
 		Fx.sound(player, SoundEvents.SILVERFISH_AMBIENT, 1.5F, 0.8F);
 		return true;
+	}
+
+	/** Wild silverfish crawl into stone and wake others in there. Called ones would be left behind that way. */
+	private static void keepOutOfWalls(final Silverfish mob) {
+		mob.getGoalSelector().removeAllGoals(goal -> goal.getClass().getEnclosingClass() == Silverfish.class);
 	}
 
 	private static boolean callGolem(final ServerPlayer player, final int mastery) {

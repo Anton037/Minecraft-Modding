@@ -97,7 +97,7 @@ public final class Projectiles {
 
 	private static Arrow newArrow(final ServerPlayer player, final double damage) {
 		Arrow arrow = new Arrow(player.level(), player, new ItemStack(Items.ARROW), null);
-		arrow.pickup = AbstractArrow.Pickup.DISALLOWED;
+		arrow.pickup = AbstractArrow.Pickup.CREATIVE_ONLY;
 		arrow.setBaseDamage(damage);
 		return arrow;
 	}
@@ -137,7 +137,7 @@ public final class Projectiles {
 
 	private static boolean tridentThrow(final ServerPlayer player, final int mastery) {
 		ThrownTrident trident = new ThrownTrident(player.level(), player, new ItemStack(Items.TRIDENT));
-		trident.pickup = AbstractArrow.Pickup.DISALLOWED;
+		trident.pickup = AbstractArrow.Pickup.CREATIVE_ONLY;
 		shoot(player, trident, 0.0, 2.3 + mastery * 0.2, 0.5F);
 		BodyAnims.send(player, BodyAnims.SWING);
 		Fx.sound(player, SoundEvents.DROWNED_SHOOT);

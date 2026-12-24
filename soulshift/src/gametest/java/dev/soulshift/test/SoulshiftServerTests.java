@@ -26,6 +26,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.EntityTypes;
@@ -35,6 +36,7 @@ import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.world.entity.animal.golem.IronGolem;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
@@ -315,6 +317,86 @@ public final class SoulshiftServerTests {
 			helper.assertTrue(villager.distanceTo(player) > 6.0F, "villager stays: " + villager.distanceTo(player));
 			villager.discard();
 			helper.getLevel().getServer().getPlayerList().remove(player);
+		});
+	}
+
+	@GameTest
+	public void abilitiesGiveNoFreeItems(final GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		player.snapTo(helper.absoluteVec(new Vec3(4.5, 40.0, 4.5)), 0.0F, 0.0F);
+		for (EntityType<?> type : List.of(EntityTypes.DROWNED, EntityTypes.SKELETON, EntityTypes.PILLAGER)) {
+			become(helper, player, type);
+			form(type).abilities().getFirst().action().use(player, 1);
+		}
+
+		List<AbstractArrow> shots = helper.getLevel().getEntitiesOfClass(AbstractArrow.class, player.getBoundingBox().inflate(6.0), shot -> shot.getOwner() == player);
+		helper.assertTrue(shots.size() >= 3, "only " + shots.size() + " shots");
+		for (AbstractArrow shot : shots) {
+			helper.assertTrue(shot.pickup == AbstractArrow.Pickup.CREATIVE_ONLY, shot + " can be picked up");
+			shot.discard();
+		}
+
+		Vec3 front = player.position().add(0.0, 0.0, 2.0);
+		Villager villager = helper.spawnWithNoFreeWill(EntityTypes.VILLAGER, new BlockPos(4, 2, 4));
+		villager.setNoGravity(true);
+		villager.snapTo(front);
+		villager.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.DIAMOND_PICKAXE));
+		become(helper, player, EntityTypes.FOX);
+		Ability snatch = form(EntityTypes.FOX).abilities().getLast();
+		helper.assertValueEqual(snatch.id(), "snatch", "second fox ability");
+		helper.assertTrue(!snatch.action().use(player, 1), "stole from a villager");
+		done(helper, player);
+	}
+
+	@GameTest
+	public void smallFormsDoNotGetStuck(final GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		BlockPos hole = BlockPos.containing(helper.absoluteVec(new Vec3(4.5, 40.0, 4.5)));
+		List<BlockPos> stones = BlockPos.betweenClosedStream(hole.offset(-1, 0, -1), hole.offset(1, 1, 1)).map(BlockPos::immutable).toList();
+		stones.forEach(pos -> helper.getLevel().setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState()));
+		helper.getLevel().setBlockAndUpdate(hole, Blocks.STONE_SLAB.defaultBlockState());
+		player.snapTo(Vec3.atBottomCenterOf(hole).add(0.0, 0.5, 0.0));
+		become(helper, player, EntityTypes.SILVERFISH);
+		ShapeManager.requestShift(player, null);
+		helper.assertTrue(SoulData.shape(player) != null, "became human inside a gap that is too small");
+		player.hurtServer(helper.getLevel(), player.damageSources().generic(), 1000.0F);
+		helper.assertTrue(SoulData.shape(player) == null && player.isAlive(), "form did not break");
+		boolean free = helper.getLevel().noCollision(player, EntityDimensions.scalable(0.6F, 0.6F).makeBoundingBox(player.position()).deflate(0.001));
+		stones.forEach(pos -> helper.getLevel().setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState()));
+		helper.assertTrue(free, "human is stuck in stone after the form broke");
+		done(helper, player);
+	}
+
+	@GameTest
+	public void cooldownsBelongToTheAbility(final GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		player.snapTo(helper.absoluteVec(new Vec3(4.5, 40.0, 4.5)));
+		become(helper, player, EntityTypes.SKELETON);
+		ShapeManager.useAbility(player, 0);
+		long now = helper.getLevel().getGameTime();
+		helper.assertTrue(SoulData.timers(player).remaining(form(EntityTypes.SKELETON).abilities().getFirst().id(), now) > 0, "no cooldown after use");
+		helper.assertValueEqual(SoulData.timers(player).remaining(form(EntityTypes.CREEPER).abilities().getFirst().id(), now), 0, "cooldown of another form");
+		done(helper, player);
+	}
+
+	@GameTest(maxTicks = 140)
+	public void dolphinsNeedAir(final GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		BlockPos center = BlockPos.containing(helper.absoluteVec(new Vec3(4.5, 40.0, 4.5)));
+		List<BlockPos> water = BlockPos.betweenClosedStream(center.offset(-1, 0, -1), center.offset(1, 3, 1)).map(BlockPos::immutable).toList();
+		water.forEach(pos -> helper.getLevel().setBlock(pos, Blocks.WATER.defaultBlockState(), 2));
+		player.snapTo(Vec3.atBottomCenterOf(center).add(0.0, 1.0, 0.0));
+		become(helper, player, EntityTypes.DOLPHIN);
+		player.setNoGravity(true);
+		player.setAirSupply(100);
+		for (int tick = 1; tick < 110; tick++) {
+			helper.runAfterDelay(tick, player::doTick);
+		}
+
+		helper.runAfterDelay(110, () -> {
+			water.forEach(pos -> helper.getLevel().setBlock(pos, Blocks.AIR.defaultBlockState(), 2));
+			helper.assertTrue(player.getAirSupply() < 100, "dolphin form breathes water: " + player.getAirSupply());
+			done(helper, player);
 		});
 	}
 }

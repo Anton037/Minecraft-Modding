@@ -14,7 +14,7 @@ A shape shifting mod for Minecraft Java **26.4.1** (Fabric). Defeat a mob to col
 
 All keys can be changed in the controls menu, under "Soulshift".
 
-- **Souls.** The first kill of a mob unlocks its form. Special looks are kept: kill a pink sheep, become a pink sheep.
+- **Souls.** The first kill of a mob unlocks its form. You look like the last one you defeated: kill a pink sheep, become a pink sheep. The charge of a charged creeper stays with you.
 - **Mastery.** 5 kills raise a form to level II, 15 kills to level III. Each level gives more health, more damage and shorter cooldowns.
 - **Every form has a price.** A zombie is strong and is healed by poison and harming, but healing potions hurt it, and it burns in the sun without a helmet. A blaze flies and burns whatever it hits, but water hurts. A cod is brilliant in water and helpless on land.
 - **Mobs believe you.** Monsters leave monster forms alone until you attack them. Iron golems do not like that, wolves hunt skeletons and sheep, creepers run from cats, villagers run from zombies.

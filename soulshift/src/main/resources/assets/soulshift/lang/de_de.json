@@ -288,6 +288,7 @@
   "message.soulshift.busy": "Beim Reiten oder Schlafen kannst du dich nicht verwandeln",
   "message.soulshift.broken": "Diese Gestalt kann man nicht annehmen",
   "message.soulshift.no_room": "Hier ist nicht genug Platz für diese Gestalt: %s",
+  "message.soulshift.no_room_human": "Ein Mensch passt hier nicht hinein. Such dir erst mehr Platz.",
   "message.soulshift.broke": "Deine Gestalt ist zerbrochen: %s",
   "command.soulshift.unlocked_all": "%s hat jetzt alle Seelen",
   "command.soulshift.unlocked": "%s hat jetzt die Seele: %s",

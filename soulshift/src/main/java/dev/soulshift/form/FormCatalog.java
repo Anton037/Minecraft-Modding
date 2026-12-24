@@ -143,7 +143,7 @@ public final class FormCatalog {
 		add(skeleton(EntityTypes.BOGGED).health(16).traits(SUNBURN, POISON_IMMUNE, VENOM_STRIKE).abilities(Projectiles.BOG_SHOT));
 		add(skeleton(EntityTypes.PARCHED).health(16).speed(0.05).traits(IRON_STOMACH).abilities(Projectiles.PARCHED_SHOT, Strikes.HUNGER_WAVE));
 		add(
-			undead(EntityTypes.WITHER_SKELETON).health(24).damage(4).speed(0.05).traits(SUNBURN, FIRE_IMMUNE, WITHER_IMMUNE, WITHER_STRIKE, HUNTED_BY_WOLVES)
+			undead(EntityTypes.WITHER_SKELETON).health(24).damage(4).speed(0.05).traits(FIRE_IMMUNE, WITHER_IMMUNE, WITHER_STRIKE, HUNTED_BY_WOLVES)
 				.abilities(Strikes.SOUL_REAP)
 		);
 		add(

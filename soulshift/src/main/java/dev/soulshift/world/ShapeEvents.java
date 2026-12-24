@@ -11,6 +11,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.monster.cubemob.AbstractCubeMob;
 import net.minecraft.world.entity.player.Player;
 
 /** Connects the game's events to the rules. */
@@ -42,6 +43,11 @@ public final class ShapeEvents {
 				return true;
 			}
 
+			// Slimes hurt by touch, without ever choosing a target.
+			if (source.is(DamageTypes.MOB_ATTACK) && source.getEntity() instanceof AbstractCubeMob cube && Relations.ignores(cube, player)) {
+				return false;
+			}
+
 			Form form = SoulData.form(player);
 			return form == null || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || !TraitTicker.shrugsOff(form, player, source);
 		});
@@ -51,7 +57,11 @@ public final class ShapeEvents {
 			}
 
 			boolean weapon = source.is(DamageTypes.PLAYER_ATTACK) || source.is(DamageTypes.MOB_ATTACK) || source.is(DamageTypes.MOB_ATTACK_NO_AGGRO);
-			if (weapon && source.getEntity() instanceof ServerPlayer attacker) {
+			if (!weapon) {
+				return;
+			}
+
+			if (source.getEntity() instanceof ServerPlayer attacker) {
 				Form form = SoulData.form(attacker);
 				if (form != null) {
 					TraitTicker.strike(attacker, form, victim);

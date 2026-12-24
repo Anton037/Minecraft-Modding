@@ -14,6 +14,7 @@ import org.jspecify.annotations.Nullable;
 
 /** Every soul a player has collected. Immutable; saved with the player and synced to that player only. */
 public record SoulBook(Map<Identifier, Soul> souls, Optional<Identifier> lastForm) {
+	private static final String CHARGED = "powered";
 	public static final SoulBook EMPTY = new SoulBook(Map.of(), Optional.empty());
 	public static final Codec<SoulBook> CODEC = RecordCodecBuilder.create(
 		i -> i.group(
@@ -77,7 +78,13 @@ public record SoulBook(Map<Identifier, Soul> souls, Optional<Identifier> lastFor
 
 	public SoulBook withKill(final Identifier form, final CompoundTag look) {
 		Soul old = this.get(form);
-		return this.with(form, old == null ? new Soul(1, false, look) : new Soul(old.kills + 1, old.favorite, look));
+		if (old == null) {
+			return this.with(form, new Soul(1, false, look));
+		}
+
+		// A charged creeper is far too rare to be replaced by the next normal one.
+		boolean keep = old.look.getBooleanOr(CHARGED, false);
+		return this.with(form, new Soul(old.kills + 1, old.favorite, keep ? old.look : look));
 	}
 
 	public SoulBook withLast(final Identifier form) {

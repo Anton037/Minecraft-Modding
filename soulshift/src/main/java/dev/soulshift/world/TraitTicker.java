@@ -13,6 +13,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -24,9 +25,12 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Abilities;
 import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.phys.Vec3;
 
 /** Server side behaviour of traits that need a clock or react to a fight. */
@@ -111,9 +115,12 @@ final class TraitTicker {
 
 	private static void graze(final ServerLevel level, final ServerPlayer player) {
 		BlockPos below = player.getBlockPosBelowThatAffectsMyMovement();
-		if (player.isShiftKeyDown() && player.getFoodData().needsFood() && level.getBlockState(below).is(Blocks.GRASS_BLOCK)) {
-			level.levelEvent(2001, below, net.minecraft.world.level.block.Block.getId(Blocks.GRASS_BLOCK.defaultBlockState()));
-			level.setBlockAndUpdate(below, Blocks.DIRT.defaultBlockState());
+		if (player.isShiftKeyDown() && player.getFoodData().needsFood() && level.getBlockState(below).is(Blocks.GRASS_BLOCK) && player.mayBuild() && player.mayInteract(level, below)) {
+			level.levelEvent(2001, below, Block.getId(Blocks.GRASS_BLOCK.defaultBlockState()));
+			if (level.getGameRules().get(GameRules.MOB_GRIEFING)) {
+				level.setBlockAndUpdate(below, Blocks.DIRT.defaultBlockState());
+			}
+
 			player.getFoodData().eat(3, 0.4F);
 		}
 	}
@@ -129,9 +136,10 @@ final class TraitTicker {
 		}
 
 		if (form.has(Trait.DRIES_OUT)) {
-			if (player.isInWaterOrRain()) {
+			boolean holdsBreath = !form.has(Trait.WATER_BREATHING) && player.isEyeInFluid(FluidTags.WATER);
+			if (player.isInWaterOrRain() && !holdsBreath) {
 				player.setAirSupply(Math.min(player.getAirSupply() + 4, player.getMaxAirSupply()));
-			} else {
+			} else if (!holdsBreath) {
 				// The game refills 4 per tick on land, so take that back as well.
 				int loss = player.getAirSupply() < player.getMaxAirSupply() ? 4 : 0;
 				player.setAirSupply(player.getAirSupply() - loss - (player.tickCount % DRY_OUT_INTERVAL == 0 ? 1 : 0));
@@ -167,7 +175,8 @@ final class TraitTicker {
 		}
 
 		if (source.is(DamageTypeTags.IS_PROJECTILE) && form.has(Trait.PROJECTILE_WARD) && player.getRandom().nextBoolean()) {
-			if (source.getDirectEntity() instanceof Projectile projectile) {
+			// Arrows and tridents bounce off by themselves and stay with their owner.
+			if (source.getDirectEntity() instanceof Projectile projectile && !(projectile instanceof AbstractArrow)) {
 				Vec3 back = projectile.getDeltaMovement().scale(-0.6);
 				projectile.setDeltaMovement(back);
 				projectile.setOwner(player);

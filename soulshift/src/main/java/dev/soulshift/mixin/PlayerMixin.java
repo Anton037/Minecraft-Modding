@@ -30,6 +30,9 @@ abstract class PlayerMixin extends LivingEntity implements ShapeBody.Holder {
 	private @Nullable ShapeState soulshift$bodyShape;
 	@Unique
 	private @Nullable LivingEntity soulshift$body;
+	/** The body the hitbox was last made for. The renderer may notice a new shape before the next tick does. */
+	@Unique
+	private @Nullable LivingEntity soulshift$sizedFor;
 	@Unique
 	private int soulshift$nextVoice = 200;
 
@@ -58,9 +61,9 @@ abstract class PlayerMixin extends LivingEntity implements ShapeBody.Holder {
 
 	@Inject(method = "tick", at = @At("HEAD"))
 	private void soulshift$followShape(final CallbackInfo ci) {
-		LivingEntity before = this.soulshift$body;
 		LivingEntity now = this.soulshift$body();
-		if (before != now) {
+		if (this.soulshift$sizedFor != now) {
+			this.soulshift$sizedFor = now;
 			this.refreshDimensions();
 		}
 

@@ -64,8 +64,9 @@ final class Fx {
 		}
 	}
 
-	/** Sets the player's own movement. The client is told right away. */
+	/** Sets the player's own movement. The client is told right away. Nobody leaps while sitting on something. */
 	static void launch(final ServerPlayer player, final Vec3 movement) {
+		player.stopRiding();
 		player.setDeltaMovement(movement);
 		player.syncVelocity = true;
 		player.resetFallDistance();

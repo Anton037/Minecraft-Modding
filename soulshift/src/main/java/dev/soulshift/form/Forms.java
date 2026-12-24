@@ -37,7 +37,10 @@ public final class Forms {
 
 	public static @Nullable Form get(final Identifier id) {
 		Form form = CATALOG.get(id);
-		return form != null ? form : DERIVED.computeIfAbsent(id, key -> BuiltInRegistries.ENTITY_TYPE.getOptional(key).flatMap(Forms::derive)).orElse(null);
+		// Unknown ids are not remembered: they can come from a player.
+		return form != null || !BuiltInRegistries.ENTITY_TYPE.containsKey(id)
+			? form
+			: DERIVED.computeIfAbsent(id, key -> BuiltInRegistries.ENTITY_TYPE.getOptional(key).flatMap(Forms::derive)).orElse(null);
 	}
 
 	public static @Nullable Form of(final EntityType<?> type) {

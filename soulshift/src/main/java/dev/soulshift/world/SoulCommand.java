@@ -35,7 +35,7 @@ public final class SoulCommand {
 						Forms.catalog().values().forEach(form -> ShapeManager.unlock(player, form, killsOf(player, form)));
 						return done(c, Component.translatable("command.soulshift.unlocked_all", player.getDisplayName()));
 					}))
-					.then(formArgument().executes(c -> unlock(c, 1))
+					.then(formArgument().executes(c -> unlock(c, 0))
 						.then(Commands.argument("kills", IntegerArgument.integer(1)).executes(c -> unlock(c, IntegerArgument.getInteger(c, "kills")))))))
 				.then(Commands.literal("shift").then(Commands.argument("player", EntityArgument.player()).then(formArgument().executes(c -> {
 					ServerPlayer player = EntityArgument.getPlayer(c, "player");
@@ -70,6 +70,7 @@ public final class SoulCommand {
 		return soul == null ? 1 : soul.kills();
 	}
 
+	/** @param kills 0 keeps what the player already has */
 	private static int unlock(final CommandContext<CommandSourceStack> c, final int kills) throws CommandSyntaxException {
 		ServerPlayer player = EntityArgument.getPlayer(c, "player");
 		Form form = form(c);
@@ -77,7 +78,7 @@ public final class SoulCommand {
 			return unknown(c);
 		}
 
-		ShapeManager.unlock(player, form, kills);
+		ShapeManager.unlock(player, form, kills == 0 ? killsOf(player, form) : kills);
 		return done(c, Component.translatable("command.soulshift.unlocked", player.getDisplayName(), form.name()));
 	}
 

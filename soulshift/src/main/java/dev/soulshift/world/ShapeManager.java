@@ -11,8 +11,11 @@ import dev.soulshift.form.Form;
 import dev.soulshift.form.Forms;
 import dev.soulshift.form.Trait;
 import dev.soulshift.net.SoulGainedPayload;
+import java.util.Comparator;
+import java.util.stream.Stream;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.particles.TrailParticleOption;
@@ -42,6 +45,8 @@ public final class ShapeManager {
 	private static final float HEALTH_AFTER_BREAK = 6.0F;
 	private static final int SOUL_COLOR = 0x5FF5E8;
 	private static final float VANILLA_FLY_SPEED = 0.05F;
+	private static final EntityDimensions HUMAN_CRAWLING = EntityDimensions.scalable(0.6F, 0.6F);
+	private static final int ESCAPE_RANGE = 3;
 
 	private ShapeManager() {
 	}
@@ -96,14 +101,18 @@ public final class ShapeManager {
 		int wait = SoulData.timers(player).remaining(Timers.SHIFT, player.level().getGameTime());
 		if (id == null) {
 			if (SoulData.shape(player) != null) {
-				unshift(player, true);
+				if (humanFits(player, player.position())) {
+					unshift(player, true);
+				} else {
+					refuse(player, Component.translatable("message.soulshift.no_room_human"));
+				}
 			}
 
 			return;
 		}
 
-		Form form = Forms.get(id);
 		SoulBook.Soul soul = SoulData.book(player).get(id);
+		Form form = soul == null ? null : Forms.get(id);
 		if (form == null || soul == null) {
 			refuse(player, Component.translatable("message.soulshift.locked"));
 		} else if (wait > 0 && !player.isCreative()) {
@@ -164,6 +173,25 @@ public final class ShapeManager {
 		}
 	}
 
+	/** Whether a human could at least crawl here. Small forms get into places where nobody else fits. */
+	private static boolean humanFits(final ServerPlayer player, final Vec3 spot) {
+		return player.level().noCollision(player, HUMAN_CRAWLING.scale(player.getScale()).makeBoundingBox(spot).deflate(1.0E-4));
+	}
+
+	/** Pulls a player whose form just broke out of a gap that is too small for a human. */
+	private static void squeezeOut(final ServerPlayer player) {
+		Vec3 here = player.position();
+		if (humanFits(player, here)) {
+			return;
+		}
+
+		BlockPos.betweenClosedStream(player.blockPosition().offset(-ESCAPE_RANGE, -ESCAPE_RANGE, -ESCAPE_RANGE), player.blockPosition().offset(ESCAPE_RANGE, ESCAPE_RANGE, ESCAPE_RANGE))
+			.flatMap(pos -> Stream.of(Vec3.atBottomCenterOf(pos), Vec3.atBottomCenterOf(pos).add(0.0, 0.5, 0.0)))
+			.filter(spot -> humanFits(player, spot))
+			.min(Comparator.comparingDouble(here::distanceToSqr))
+			.ifPresent(spot -> player.teleportTo(spot.x, spot.y, spot.z));
+	}
+
 	/** The form takes the deadly blow. Returns false if there was no form to break. */
 	static boolean breakForm(final ServerPlayer player) {
 		Form form = SoulData.form(player);
@@ -171,11 +199,22 @@ public final class ShapeManager {
 			return false;
 		}
 
+		boolean burning = player.isOnFire() || player.isInLava();
 		clear(player);
+		squeezeOut(player);
 		player.setHealth(HEALTH_AFTER_BREAK);
 		player.clearFire();
 		player.setAirSupply(player.getMaxAirSupply());
 		player.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 60, 3, false, false, true));
+		// Whoever flew or swam in lava until now gets a fair chance to land somewhere safe.
+		if (!player.onGround() && !player.isInWater()) {
+			player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 400, 0, false, false, true));
+		}
+
+		if (burning || form.has(Trait.FIRE_IMMUNE)) {
+			player.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 300, 0, false, false, true));
+		}
+
 		startTimer(player, Timers.SHIFT, Config.get().soulBreakCooldownSeconds * 20);
 		burst(player, ModSounds.SOUL_BREAK);
 		player.level().sendParticles(ParticleTypes.SOUL, player.getX(), player.getY() + 1.0, player.getZ(), 40, 0.4, 0.6, 0.4, 0.12);
@@ -199,7 +238,8 @@ public final class ShapeManager {
 			}
 		}
 
-		if (old != null && old.has(Trait.FLIGHT)) {
+		// A form that no longer exists may have been able to fly.
+		if (old == null || old.has(Trait.FLIGHT)) {
 			player.getAbilities().setFlyingSpeed(VANILLA_FLY_SPEED);
 			player.gameMode.getGameModeForPlayer().updatePlayerAbilities(player.getAbilities());
 			player.onUpdateAbilities();
@@ -270,18 +310,18 @@ public final class ShapeManager {
 		}
 
 		long now = player.level().getGameTime();
-		if (SoulData.timers(player).remaining(slot, now) > 0) {
+		Ability ability = form.abilities().get(slot);
+		if (SoulData.timers(player).remaining(ability.id(), now) > 0 || player.isSleeping()) {
 			return;
 		}
 
-		Ability ability = form.abilities().get(slot);
 		if (ability.action().use(player, shape.mastery())) {
-			startTimer(player, slot, player.isCreative() ? Math.min(10, ability.cooldown()) : ability.cooldownFor(shape.mastery()));
+			startTimer(player, ability.id(), player.isCreative() ? Math.min(10, ability.cooldown()) : ability.cooldownFor(shape.mastery()));
 		}
 	}
 
-	private static void startTimer(final ServerPlayer player, final int slot, final int ticks) {
-		player.setAttached(SoulData.TIMERS, SoulData.timers(player).start(slot, player.level().getGameTime(), ticks));
+	private static void startTimer(final ServerPlayer player, final String name, final int ticks) {
+		player.setAttached(SoulData.TIMERS, SoulData.timers(player).start(name, player.level().getGameTime(), ticks));
 	}
 
 	private static void burst(final ServerPlayer player, final SoundEvent sound) {
