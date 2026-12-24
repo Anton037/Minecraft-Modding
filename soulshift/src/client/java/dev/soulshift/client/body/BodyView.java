@@ -139,6 +139,10 @@ public final class BodyView {
 		this.pose.after(mob);
 		copyMotion(player, mob);
 		copyCondition(player, mob);
+		if (this.pose.shaking()) {
+			mob.setTicksFrozen(mob.getTicksRequiredToFreeze());
+		}
+
 		if (player.isPassenger()) {
 			mob.walkAnimation.stop();
 		}

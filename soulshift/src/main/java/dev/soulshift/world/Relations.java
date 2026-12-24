@@ -20,6 +20,7 @@ import net.minecraft.world.entity.boss.wither.WitherBoss;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.monster.skeleton.AbstractSkeleton;
+import net.minecraft.world.entity.monster.spider.Spider;
 import net.minecraft.world.entity.monster.warden.Warden;
 import net.minecraft.world.entity.npc.villager.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
@@ -102,6 +103,7 @@ public final class Relations {
 	private static boolean fears(final PathfinderMob mob, final Form form) {
 		return switch (mob) {
 			case Creeper creeper -> form.has(Trait.SCARES_CREEPERS);
+			case Spider spider -> form.has(Trait.SCARES_SPIDERS);
 			case AbstractSkeleton skeleton -> form.has(Trait.SCARES_SKELETONS);
 			case AbstractVillager villager -> form.has(Trait.FEARED_BY_VILLAGERS);
 			default -> false;

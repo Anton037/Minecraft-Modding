@@ -35,7 +35,8 @@ import net.minecraft.world.phys.Vec3;
 
 /** Server side behaviour of traits that need a clock or react to a fight. */
 final class TraitTicker {
-	private static final int DRY_OUT_INTERVAL = 2;
+	private static final String DODGE = "dodge";
+	private static final int DODGE_PAUSE = 40;
 	private static final int VISION_TICKS = 400;
 
 	/** Walking speed that swimming forms get in water, relative to a human. Combined with water movement efficiency this is about twice as fast as a swimming human. */
@@ -142,7 +143,8 @@ final class TraitTicker {
 			} else if (!holdsBreath) {
 				// The game refills 4 per tick on land, so take that back as well.
 				int loss = player.getAirSupply() < player.getMaxAirSupply() ? 4 : 0;
-				player.setAirSupply(player.getAirSupply() - loss - (player.tickCount % DRY_OUT_INTERVAL == 0 ? 1 : 0));
+				int interval = Math.max(1, form.landSeconds() * 20 / player.getMaxAirSupply());
+				player.setAirSupply(player.getAirSupply() - loss - (player.tickCount % interval == 0 ? 1 : 0));
 				if (player.getAirSupply() <= -20) {
 					player.setAirSupply(0);
 					player.hurtServer(level, player.damageSources().dryOut(), 1.0F);
@@ -174,7 +176,7 @@ final class TraitTicker {
 			return form.has(Trait.FIRE_IMMUNE);
 		}
 
-		if (source.is(DamageTypeTags.IS_PROJECTILE) && form.has(Trait.PROJECTILE_WARD) && player.getRandom().nextBoolean()) {
+		if (source.is(DamageTypeTags.IS_PROJECTILE) && form.has(Trait.PROJECTILE_WARD)) {
 			// Arrows and tridents bounce off by themselves and stay with their owner.
 			if (source.getDirectEntity() instanceof Projectile projectile && !(projectile instanceof AbstractArrow)) {
 				Vec3 back = projectile.getDeltaMovement().scale(-0.6);
@@ -184,6 +186,28 @@ final class TraitTicker {
 
 			player.level().playSound(null, player.blockPosition(), SoundEvents.BREEZE_DEFLECT, SoundSource.PLAYERS, 1.0F, 1.0F);
 			return true;
+		}
+
+		return source.is(DamageTypeTags.IS_PROJECTILE) && form.has(Trait.BLINK_DODGE) && dodge(player);
+	}
+
+	/** Teleports out of the way of a projectile, like an enderman. Needs a moment before it works again. */
+	private static boolean dodge(final ServerPlayer player) {
+		if (player.getAbilities().invulnerable || player.isPassenger() || SoulData.timers(player).remaining(DODGE, player.level().getGameTime()) > 0) {
+			return false;
+		}
+
+		Vec3 before = player.position();
+		for (int i = 0; i < 16; i++) {
+			double x = before.x + (player.getRandom().nextDouble() - 0.5) * 16.0;
+			double y = before.y + player.getRandom().nextInt(9) - 4;
+			double z = before.z + (player.getRandom().nextDouble() - 0.5) * 16.0;
+			if (player.randomTeleport(x, y, z, true, state -> state.is(Blocks.WATER) || state.is(Blocks.LAVA))) {
+				player.resetFallDistance();
+				player.level().playSound(null, before.x, before.y, before.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 1.0F, 1.0F);
+				ShapeManager.startTimer(player, DODGE, DODGE_PAUSE);
+				return true;
+			}
 		}
 
 		return false;

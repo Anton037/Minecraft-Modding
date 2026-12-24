@@ -88,6 +88,33 @@ public final class Forms {
 			form.traits(Trait.WATER_BREATHING, Trait.DRIES_OUT);
 		}
 
+		if (type.builtInRegistryHolder().is(EntityTypeTags.CAN_BREATHE_UNDER_WATER)) {
+			form.traits(Trait.BREATHLESS);
+		}
+
+		if (type.builtInRegistryHolder().is(EntityTypeTags.POWDER_SNOW_WALKABLE_MOBS)) {
+			form.traits(Trait.SNOW_WALKER);
+		}
+
+		if (type.builtInRegistryHolder().is(EntityTypeTags.IMMUNE_TO_FREEZING)) {
+			form.traits(Trait.FREEZE_IMMUNE);
+		}
+
+		if (type.builtInRegistryHolder().is(EntityTypeTags.FREEZE_HURTS_EXTRA_TYPES)) {
+			form.traits(Trait.FROST_FRAIL);
+		}
+
+		// Poison and Wither heal undead forms, so for them immunity would be a loss.
+		if (!type.builtInRegistryHolder().is(EntityTypeTags.UNDEAD)) {
+			if (type.builtInRegistryHolder().is(EntityTypeTags.IMMUNE_TO_POISON)) {
+				form.traits(Trait.POISON_IMMUNE);
+			}
+
+			if (type.builtInRegistryHolder().is(EntityTypeTags.IMMUNE_TO_WITHER)) {
+				form.traits(Trait.WITHER_IMMUNE);
+			}
+		}
+
 		if (type.builtInRegistryHolder().is(EntityTypeTags.FALL_DAMAGE_IMMUNE)) {
 			form.traits(Trait.NO_FALL_DAMAGE);
 		}

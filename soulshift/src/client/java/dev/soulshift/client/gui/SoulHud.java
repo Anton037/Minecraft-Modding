@@ -1,5 +1,6 @@
 package dev.soulshift.client.gui;
 
+import dev.soulshift.client.ClientOptions;
 import dev.soulshift.client.Keys;
 import dev.soulshift.data.SoulData;
 import dev.soulshift.data.Timers;
@@ -11,6 +12,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.ARGB;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
@@ -25,6 +28,9 @@ public final class SoulHud {
 	/** Shorter waits are the normal pause between two shifts and need no display. */
 	private static final int LOCK_MIN_TICKS = 200;
 	private static final int FLASH_TICKS = 8;
+	private static final int NAME_TICKS = 120;
+	private static @Nullable Form lastForm;
+	private static int names;
 	private static final int[] FLASH = new int[2];
 	private static final boolean[] COOLING = new boolean[2];
 
@@ -33,6 +39,8 @@ public final class SoulHud {
 
 	public static void tick(final LocalPlayer player) {
 		Form form = SoulData.form(player);
+		names = form != lastForm ? NAME_TICKS : Math.max(0, names - 1);
+		lastForm = form;
 		Timers timers = SoulData.timers(player);
 		for (int slot = 0; slot < 2; slot++) {
 			boolean cooling = form != null && slot < form.abilities().size() && timers.remaining(form.abilities().get(slot).id(), player.level().getGameTime()) > 0;
@@ -52,7 +60,7 @@ public final class SoulHud {
 		Timers timers = SoulData.timers(player);
 		long now = player.level().getGameTime();
 		int locked = timers.length(Timers.SHIFT) >= LOCK_MIN_TICKS ? timers.remaining(Timers.SHIFT, now) : 0;
-		List<Ability> abilities = form == null ? List.of() : form.abilities();
+		List<Ability> abilities = form == null || !ClientOptions.get().abilityBar ? List.of() : form.abilities();
 		int slots = abilities.size() + (locked > 0 ? 1 : 0);
 		if (slots == 0) {
 			return;
@@ -74,6 +82,10 @@ public final class SoulHud {
 			y -= SLOT + 14;
 		}
 
+		if (names > 0 && ClientOptions.get().abilityNames) {
+			names(g, minecraft.font, x, y - 12, abilities);
+		}
+
 		for (int slot = 0; slot < abilities.size(); slot++) {
 			Ability ability = abilities.get(slot);
 			slot(g, minecraft.font, x, y, new ItemStack(ability.icon()), Keys.shortName(slot), timers.remaining(ability.id(), now), timers.length(ability.id()), FLASH[slot]);
@@ -82,6 +94,25 @@ public final class SoulHud {
 
 		if (locked > 0) {
 			slot(g, minecraft.font, x, y, null, null, locked, timers.length(Timers.SHIFT), 0);
+		}
+	}
+
+	/** Which key does what, for a few seconds after a shift. */
+	private static void names(final GuiGraphicsExtractor g, final Font font, final int x, final int bottom, final List<Ability> abilities) {
+		float alpha = Math.clamp((names - g.partialTicks()) / 15.0F, 0.0F, 1.0F);
+		// the game draws text that is almost invisible at full strength
+		if (alpha < 0.1F) {
+			return;
+		}
+
+		int y = bottom - abilities.size() * 12;
+		for (int slot = 0; slot < abilities.size(); slot++) {
+			Component text = Component.translatable("guide.soulshift.abilities.entry", Keys.ability(slot).getTranslatedKeyMessage(), abilities.get(slot).title());
+			int width = font.width(text) + 6;
+			int left = Math.min(x, g.guiWidth() - width - 2);
+			g.fill(left, y, left + width, y + 11, ARGB.color((int)(0xC0 * alpha), 0x020A0D));
+			g.text(font, text, left + 3, y + 2, ARGB.color((int)(255 * alpha), Theme.TEXT), false);
+			y += 12;
 		}
 	}
 

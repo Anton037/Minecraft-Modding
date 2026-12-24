@@ -19,6 +19,11 @@ import net.minecraft.util.ARGB;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import dev.soulshift.form.Change;
+import dev.soulshift.data.SoulData;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.entity.EntityType;
 import org.jspecify.annotations.Nullable;
 
 /** The page about one form on the right side of the Soul Book. Everything below the name scrolls. */
@@ -180,7 +185,8 @@ final class DetailPane {
 
 		top = this.traits(g, form, Trait.Kind.GOOD, "screen.soulshift.strengths", "+", Theme.GOOD, top);
 		top = this.traits(g, form, Trait.Kind.MIXED, "screen.soulshift.mixed", "~", Theme.MIXED, top);
-		return this.traits(g, form, Trait.Kind.BAD, "screen.soulshift.weaknesses", "-", Theme.BAD, top);
+		top = this.traits(g, form, Trait.Kind.BAD, "screen.soulshift.weaknesses", "-", Theme.BAD, top);
+		return this.changes(g, form, top);
 	}
 
 	private int heading(final GuiGraphicsExtractor g, final Component text, final int color, final int top) {
@@ -278,6 +284,32 @@ final class DetailPane {
 			}
 
 			g.text(this.font, mark, this.x + 6, top + 1, color, false);
+			for (FormattedCharSequence text : lines) {
+				g.text(this.font, text, this.x + 15, top + 1, hovered ? 0xFFFFFFFF : Theme.TEXT, false);
+				top += LINE;
+			}
+
+			top++;
+		}
+
+		return top + 2;
+	}
+
+	/** What the world can turn this form into. Souls the player does not have stay a riddle. */
+	private int changes(final GuiGraphicsExtractor g, final Form form, int top) {
+		if (form.changes().isEmpty()) {
+			return top;
+		}
+
+		top = this.heading(g, Component.translatable("screen.soulshift.changes"), Theme.SOUL, top);
+		LocalPlayer player = Minecraft.getInstance().player;
+		for (Change change : form.changes()) {
+			Component into = change.into() == form.type()
+				? Component.translatable("screen.soulshift.change.look")
+				: player != null && SoulData.book(player).has(EntityType.getKey(change.into())) ? change.into().getDescription() : Component.translatable("screen.soulshift.unknown");
+			List<FormattedCharSequence> lines = this.font.split(Component.translatable("screen.soulshift.change", change.cause().title(), into), this.w - 20);
+			boolean hovered = this.hover(g, this.x + 3, top, this.w - 7, lines.size() * LINE + 1, change.cause().title().copy().withColor(Theme.SOUL), change.cause().description());
+			g.text(this.font, ">", this.x + 6, top + 1, Theme.SOUL, false);
 			for (FormattedCharSequence text : lines) {
 				g.text(this.font, text, this.x + 15, top + 1, hovered ? 0xFFFFFFFF : Theme.TEXT, false);
 				top += LINE;

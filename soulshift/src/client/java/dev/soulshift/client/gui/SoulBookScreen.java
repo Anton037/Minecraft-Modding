@@ -136,6 +136,18 @@ public final class SoulBookScreen extends Screen implements SoulGrid.Owner {
 		int bottom = this.top + this.panelHeight - MARGIN;
 		boolean narrow = this.leftWidth < 7 * TAB + 60;
 
+		int menuX = this.left + 21 + this.font.width(this.title) + 7;
+		Component guideTitle = Component.translatable("guide.soulshift.title");
+		SoulButton guide = new SoulButton(menuX, this.top + 3, 15, 15, guideTitle, (g, ix, iy, lit) ->
+			Theme.guide(g, ix + 4, iy + 4, lit ? Theme.SOUL : Theme.MUTED), () -> false, () -> this.minecraft.gui.setScreen(new GuideScreen(this)));
+		guide.setTooltip(Tooltip.create(guideTitle));
+		this.addRenderableWidget(guide);
+		Component settingsTitle = Component.translatable("settings.soulshift.title");
+		SoulButton settings = new SoulButton(menuX + 17, this.top + 3, 15, 15, settingsTitle, (g, ix, iy, lit) ->
+			Theme.gear(g, ix + 4, iy + 4, lit ? Theme.SOUL : Theme.MUTED), () -> false, () -> this.minecraft.gui.setScreen(new SettingsScreen(this)));
+		settings.setTooltip(Tooltip.create(settingsTitle));
+		this.addRenderableWidget(settings);
+
 		int tab = narrow ? Math.min(TAB, this.leftWidth / 7) : TAB;
 		int tabX = x;
 		for (Filter kind : Filter.values()) {

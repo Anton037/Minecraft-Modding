@@ -1,5 +1,6 @@
 package dev.soulshift.form;
 
+import static dev.soulshift.form.Change.Cause.*;
 import static dev.soulshift.form.Trait.*;
 
 import dev.soulshift.ability.Blasts;
@@ -49,7 +50,7 @@ public final class FormCatalog {
 	}
 
 	private static Form.Builder undead(final EntityType<? extends LivingEntity> type) {
-		return monster(type).traits(UNDEAD, FREEZE_IMMUNE);
+		return monster(type).traits(UNDEAD, FREEZE_IMMUNE, BREATHLESS);
 	}
 
 	private static Form.Builder zombie(final EntityType<? extends LivingEntity> type) {
@@ -66,13 +67,14 @@ public final class FormCatalog {
 	}
 
 	private static void monsters() {
-		add(monster(EntityTypes.CREEPER).health(20).damage(-0.5).speed(0.05).add(Attributes.SNEAKING_SPEED, 0.4).abilities(Blasts.CREEPER_BLAST));
-		add(monster(EntityTypes.SPIDER).health(16).damage(1).speed(0.15).traits(CLIMB, WEB_WALKER, NIGHT_VISION).abilities(Movement.POUNCE, Strikes.WEB_SHOT));
+		add(monster(EntityTypes.CREEPER).health(20).damage(-0.5).speed(0.05).add(Attributes.SNEAKING_SPEED, 0.4).abilities(Blasts.CREEPER_BLAST)
+				.becomes(LIGHTNING, EntityTypes.CREEPER));
+		add(monster(EntityTypes.SPIDER).health(16).damage(1).speed(0.15).traits(CLIMB, WEB_WALKER, NIGHT_VISION, POISON_IMMUNE).abilities(Movement.POUNCE, Strikes.WEB_SHOT));
 		add(
 			monster(EntityTypes.CAVE_SPIDER).health(12).speed(0.2).traits(CLIMB, WEB_WALKER, NIGHT_VISION, VENOM_STRIKE, POISON_IMMUNE)
 				.abilities(Movement.POUNCE, Strikes.VENOM_SPIT)
 		);
-		add(monster(EntityTypes.SILVERFISH).health(8).damage(-0.5).speed(0.25).traits(CLIMB).add(Attributes.STEP_HEIGHT, 0.5).abilities(Spells.SWARM));
+		add(monster(EntityTypes.SILVERFISH).health(8).damage(-0.5).speed(0.25).traits(CLIMB, SNOW_WALKER).add(Attributes.STEP_HEIGHT, 0.5).abilities(Spells.SWARM));
 		add(
 			monster(EntityTypes.SLIME).health(24).damage(1).speed(-0.1).traits(BOUNCY).add(Attributes.JUMP_STRENGTH, 0.2).multiply(Attributes.ATTACK_SPEED, -0.2)
 				.abilities(Movement.SLIME_SLAM)
@@ -86,11 +88,11 @@ public final class FormCatalog {
 				.abilities(Projectiles.WITCH_BREW, Support.WITCH_SIP)
 		);
 		add(
-			monster(EntityTypes.CREAKING).health(20).damage(3).speed(0.1).armor(4).traits(WITHER_IMMUNE, POISON_IMMUNE).add(Attributes.STEP_HEIGHT, 0.5)
+			monster(EntityTypes.CREAKING).health(20).damage(3).speed(0.1).armor(4).traits(WITHER_IMMUNE, POISON_IMMUNE, BREATHLESS).add(Attributes.STEP_HEIGHT, 0.5)
 				.add(Attributes.KNOCKBACK_RESISTANCE, 0.6).multiply(Attributes.ATTACK_SPEED, -0.4).abilities(Strikes.ROOT_GRIP, Support.HEARTWOOD)
 		);
 		add(
-			monster(EntityTypes.BREEZE).health(22).speed(0.2).traits(NO_FALL_DAMAGE, PROJECTILE_WARD).add(Attributes.JUMP_STRENGTH, 0.25)
+			monster(EntityTypes.BREEZE).health(22).speed(0.2).traits(NO_FALL_DAMAGE, PROJECTILE_WARD, BREATHLESS).add(Attributes.JUMP_STRENGTH, 0.25)
 				.multiply(Attributes.GRAVITY, -0.15).multiply(Attributes.ARMOR, -0.5).abilities(Projectiles.WIND_BURST, Movement.WIND_LEAP)
 		);
 		add(
@@ -105,14 +107,17 @@ public final class FormCatalog {
 	}
 
 	private static void zombies() {
-		add(zombie(EntityTypes.ZOMBIE).health(24).damage(3).speed(-0.1).armor(2).traits(SUNBURN).abilities(Strikes.DEVOUR, Spells.HORDE));
-		add(zombie(EntityTypes.HUSK).health(24).damage(2).speed(-0.1).armor(2).traits(HUNGER_STRIKE).abilities(Strikes.HUNGER_WAVE, Spells.HORDE));
+		add(zombie(EntityTypes.ZOMBIE).health(24).damage(3).speed(-0.1).armor(2).traits(SUNBURN).abilities(Strikes.DEVOUR, Spells.HORDE)
+				.becomes(WATER, EntityTypes.DROWNED).becomes(POWDER_SNOW, EntityTypes.FROSTBITE));
+		add(zombie(EntityTypes.HUSK).health(24).damage(2).speed(-0.1).armor(2).traits(HUNGER_STRIKE).abilities(Strikes.HUNGER_WAVE, Spells.HORDE)
+				.becomes(WATER, EntityTypes.ZOMBIE).becomes(POWDER_SNOW, EntityTypes.ZOMBIE));
 		add(
 			zombie(EntityTypes.DROWNED).health(22).damage(2).speed(-0.2).armor(2).traits(SUNBURN, WATER_BREATHING, NIGHT_VISION, SWIFT_SWIMMER)
 				.add(Attributes.WATER_MOVEMENT_EFFICIENCY, 0.8).multiply(Attributes.SUBMERGED_MINING_SPEED, 4.0).abilities(Projectiles.TRIDENT_THROW, Movement.RIPTIDE)
+				.becomes(POWDER_SNOW, EntityTypes.FROSTBITE)
 		);
 		add(
-			zombie(EntityTypes.FROSTBITE).health(26).damage(2).speed(-0.1).armor(2).traits(SUNBURN, CHILL_STRIKE, MELTS)
+			zombie(EntityTypes.FROSTBITE).health(26).damage(2).speed(-0.1).armor(2).traits(SUNBURN, CHILL_STRIKE, MELTS, SNOW_WALKER)
 				.abilities(Projectiles.ICE_BALLS, Strikes.DEVOUR)
 		);
 		add(
@@ -138,16 +143,17 @@ public final class FormCatalog {
 	}
 
 	private static void skeletons() {
-		add(skeleton(EntityTypes.SKELETON).health(18).traits(SUNBURN).abilities(Projectiles.BONE_SHOT, Projectiles.ARROW_VOLLEY));
+		add(skeleton(EntityTypes.SKELETON).health(18).traits(SUNBURN).abilities(Projectiles.BONE_SHOT, Projectiles.ARROW_VOLLEY)
+				.becomes(POWDER_SNOW, EntityTypes.STRAY));
 		add(skeleton(EntityTypes.STRAY).health(18).speed(-0.05).traits(SUNBURN, CHILL_STRIKE).abilities(Projectiles.FROST_SHOT, Projectiles.ARROW_VOLLEY));
-		add(skeleton(EntityTypes.BOGGED).health(16).traits(SUNBURN, POISON_IMMUNE, VENOM_STRIKE).abilities(Projectiles.BOG_SHOT));
+		add(skeleton(EntityTypes.BOGGED).health(16).traits(SUNBURN, VENOM_STRIKE).abilities(Projectiles.BOG_SHOT));
 		add(skeleton(EntityTypes.PARCHED).health(16).speed(0.05).traits(IRON_STOMACH).abilities(Projectiles.PARCHED_SHOT, Strikes.HUNGER_WAVE));
 		add(
-			undead(EntityTypes.WITHER_SKELETON).health(24).damage(4).speed(0.05).traits(FIRE_IMMUNE, WITHER_IMMUNE, WITHER_STRIKE, HUNTED_BY_WOLVES)
+			undead(EntityTypes.WITHER_SKELETON).health(24).damage(4).speed(0.05).traits(FIRE_IMMUNE, WITHER_STRIKE, HUNTED_BY_WOLVES)
 				.abilities(Strikes.SOUL_REAP)
 		);
 		add(
-			undead(EntityTypes.SKELETON_HORSE).health(20).speed(0.5).traits(WATER_BREATHING, HUNTED_BY_WOLVES).add(Attributes.STEP_HEIGHT, 0.5)
+			undead(EntityTypes.SKELETON_HORSE).health(20).speed(0.5).traits(HUNTED_BY_WOLVES).add(Attributes.STEP_HEIGHT, 0.5)
 				.add(Attributes.JUMP_STRENGTH, 0.2).add(Attributes.SAFE_FALL_DISTANCE, 3.0).multiply(Attributes.ATTACK_SPEED, -0.3)
 				.abilities(Movement.GALLOP, Strikes.THUNDER_CALL)
 		);
@@ -162,7 +168,7 @@ public final class FormCatalog {
 		add(monster(EntityTypes.EVOKER).health(20).damage(-0.5).speed(-0.1).traits(FEARED_BY_VILLAGERS).abilities(Spells.EVOKER_FANGS, Spells.SUMMON_VEXES));
 		add(monster(EntityTypes.ILLUSIONER).health(20).speed(0.05).traits(FEARED_BY_VILLAGERS).abilities(Spells.MIRROR_IMAGE, Spells.BLINDING_CURSE));
 		add(
-			monster(EntityTypes.VEX).health(8).damage(3).speed(-0.2).fly(0.045F).traits(NO_FALL_DAMAGE, FEARED_BY_VILLAGERS)
+			monster(EntityTypes.VEX).health(8).damage(3).speed(-0.2).fly(0.045F).traits(NO_FALL_DAMAGE, FEARED_BY_VILLAGERS, BREATHLESS)
 				.abilities(Movement.PHASE_DASH)
 		);
 		add(
@@ -174,7 +180,7 @@ public final class FormCatalog {
 
 	private static void nether() {
 		add(
-			monster(EntityTypes.BLAZE).health(20).damage(1).speed(-0.1).fly(0.03F).traits(FIRE_IMMUNE, FIRE_STRIKE, WATER_HURTS, NO_FALL_DAMAGE)
+			monster(EntityTypes.BLAZE).health(20).damage(1).speed(-0.1).fly(0.03F).traits(FIRE_IMMUNE, FIRE_STRIKE, WATER_HURTS, FROST_FRAIL, NO_FALL_DAMAGE, BREATHLESS)
 				.abilities(Projectiles.BLAZE_VOLLEY)
 		);
 		add(
@@ -182,34 +188,36 @@ public final class FormCatalog {
 				.abilities(Projectiles.GHAST_FIREBALL)
 		);
 		add(
-			monster(EntityTypes.MAGMA_CUBE).health(26).damage(2).speed(-0.15).armor(4).traits(BOUNCY, FIRE_IMMUNE, FIRE_STRIKE, WATER_HURTS)
+			monster(EntityTypes.MAGMA_CUBE).health(26).damage(2).speed(-0.15).armor(4).traits(BOUNCY, FIRE_IMMUNE, FIRE_STRIKE, FROST_FRAIL)
 				.add(Attributes.JUMP_STRENGTH, 0.25).multiply(Attributes.ATTACK_SPEED, -0.3).abilities(Movement.MAGMA_SLAM)
 		);
-		add(monster(EntityTypes.PIGLIN).health(20).damage(2).speed(0.05).add(Attributes.LUCK, 1.0).abilities(Support.BARTER, Projectiles.CROSSBOW_BURST));
+		add(monster(EntityTypes.PIGLIN).health(20).damage(2).speed(0.05).add(Attributes.LUCK, 1.0).abilities(Support.BARTER, Projectiles.CROSSBOW_BURST)
+				.becomes(ZOMBIFICATION, EntityTypes.ZOMBIFIED_PIGLIN));
 		add(
 			monster(EntityTypes.PIGLIN_BRUTE).health(40).damage(6).armor(2).add(Attributes.KNOCKBACK_RESISTANCE, 0.3).multiply(Attributes.ATTACK_SPEED, -0.35)
 				.multiply(Attributes.JUMP_STRENGTH, -0.1).abilities(Strikes.CLEAVE)
+					.becomes(ZOMBIFICATION, EntityTypes.ZOMBIFIED_PIGLIN)
 		);
 		add(
 			monster(EntityTypes.HOGLIN).health(36).damage(4).speed(0.05).traits(LAUNCH_STRIKE).add(Attributes.KNOCKBACK_RESISTANCE, 0.6)
-				.multiply(Attributes.ATTACK_SPEED, -0.4).abilities(Movement.GORE)
+				.multiply(Attributes.ATTACK_SPEED, -0.4).abilities(Movement.GORE).becomes(ZOMBIFICATION, EntityTypes.ZOGLIN)
 		);
 		add(
 			undead(EntityTypes.ZOGLIN).health(36).damage(4).traits(FIRE_IMMUNE, LAUNCH_STRIKE, IRON_STOMACH).add(Attributes.KNOCKBACK_RESISTANCE, 0.6)
 				.multiply(Attributes.ATTACK_SPEED, -0.4).abilities(Movement.GORE, Strikes.DEVOUR)
 		);
 		add(
-			Form.of(EntityTypes.STRIDER).health(20).damage(-0.5).speed(-0.15).traits(LAVA_WALK, FIRE_IMMUNE, WATER_HURTS).add(Attributes.STEP_HEIGHT, 0.5)
+			Form.of(EntityTypes.STRIDER).health(20).damage(-0.5).speed(-0.15).traits(LAVA_WALK, FIRE_IMMUNE, WATER_HURTS, FROST_FRAIL).add(Attributes.STEP_HEIGHT, 0.5)
 				.abilities(Movement.LAVA_STRIDE)
 		);
 	}
 
 	private static void end() {
 		add(
-			monster(EntityTypes.ENDERMAN).health(30).damage(4).speed(0.15).traits(WATER_HURTS, PROJECTILE_WARD).add(Attributes.STEP_HEIGHT, 0.5)
+			monster(EntityTypes.ENDERMAN).health(30).damage(4).speed(0.15).traits(WATER_HURTS, BLINK_DODGE).add(Attributes.STEP_HEIGHT, 0.5)
 				.add(Attributes.ENTITY_INTERACTION_RANGE, 1.0).add(Attributes.BLOCK_INTERACTION_RANGE, 1.5).abilities(Movement.BLINK, Movement.SWAP)
 		);
-		add(monster(EntityTypes.ENDERMITE).health(8).damage(-0.5).speed(0.2).abilities(Movement.SKIP));
+		add(monster(EntityTypes.ENDERMITE).health(8).damage(-0.5).speed(0.2).traits(SNOW_WALKER).abilities(Movement.SKIP));
 		add(
 			monster(EntityTypes.SHULKER).health(26).damage(-0.5).speed(-0.6).armor(14).traits(FIRE_IMMUNE, NO_FALL_DAMAGE).add(Attributes.KNOCKBACK_RESISTANCE, 1.0)
 				.multiply(Attributes.JUMP_STRENGTH, -0.2).abilities(Projectiles.SHULKER_BULLET, Support.CLOSE_SHELL)
@@ -218,7 +226,7 @@ public final class FormCatalog {
 
 	private static void bosses() {
 		add(
-			monster(EntityTypes.ELDER_GUARDIAN).boss().health(50).damage(3).speed(-0.5).armor(6).maxSize(2.0F, 2.0F).traits(WATER_BREATHING, NIGHT_VISION, SWIFT_SWIMMER, DRIES_OUT, THORNS)
+			monster(EntityTypes.ELDER_GUARDIAN).boss().health(50).damage(3).speed(-0.5).armor(6).maxSize(2.0F, 2.0F).traits(WATER_BREATHING, NIGHT_VISION, SWIFT_SWIMMER, THORNS)
 				.add(Attributes.WATER_MOVEMENT_EFFICIENCY, 1.0).multiply(Attributes.SUBMERGED_MINING_SPEED, 4.0).abilities(Spells.ELDER_BEAM, Spells.ELDER_CURSE)
 		);
 		add(
@@ -227,7 +235,7 @@ public final class FormCatalog {
 		);
 		add(
 			undead(EntityTypes.WITHER).boss().health(60).damage(4).speed(-0.3).armor(4).fly(0.035F)
-				.traits(WITHER_IMMUNE, FIRE_IMMUNE, WITHER_STRIKE, NO_FALL_DAMAGE, FEARED_BY_VILLAGERS).abilities(Projectiles.WITHER_SKULLS, Spells.WITHER_NOVA)
+				.traits(WEB_WALKER, FIRE_IMMUNE, WITHER_STRIKE, NO_FALL_DAMAGE, FEARED_BY_VILLAGERS).abilities(Projectiles.WITHER_SKULLS, Spells.WITHER_NOVA)
 		);
 		add(
 			monster(EntityTypes.ENDER_DRAGON).boss().health(60).damage(6).speed(-0.4).armor(6).fly(0.06F).maxSize(3.0F, 3.0F).traits(FIRE_IMMUNE, NO_FALL_DAMAGE)
@@ -237,16 +245,18 @@ public final class FormCatalog {
 
 	private static void farmAnimals() {
 		add(Form.of(EntityTypes.COW).health(24).speed(-0.05).traits(GRAZER).abilities(Support.FRESH_MILK));
-		add(Form.of(EntityTypes.MOOSHROOM).health(24).speed(-0.05).traits(GRAZER).abilities(Support.MUSHROOM_FEAST, Support.FRESH_MILK));
+		add(Form.of(EntityTypes.MOOSHROOM).health(24).speed(-0.05).traits(GRAZER).abilities(Support.MUSHROOM_FEAST, Support.FRESH_MILK)
+				.becomes(LIGHTNING, EntityTypes.MOOSHROOM));
 		add(
 			Form.of(EntityTypes.PIG).health(20).damage(-0.5).speed(0.05).traits(IRON_STOMACH).abilities(Support.TRUFFLE_HUNT, Support.MUD_ROLL)
+				.becomes(LIGHTNING, EntityTypes.ZOMBIFIED_PIGLIN)
 		);
 		add(Form.of(EntityTypes.SHEEP).health(18).damage(-0.5).traits(GRAZER, FREEZE_IMMUNE, HUNTED_BY_WOLVES).abilities(Support.WOOLLY_GUARD));
 		add(
 			Form.of(EntityTypes.CHICKEN).health(8).damage(-0.5).speed(0.05).traits(GLIDE, HUNTED_BY_FOXES).abilities(Movement.FLUTTER, Support.LAY_EGG)
 		);
 		add(
-			Form.of(EntityTypes.RABBIT).health(6).damage(-0.5).speed(0.35).traits(HUNTED_BY_WOLVES, HUNTED_BY_FOXES).add(Attributes.JUMP_STRENGTH, 0.2)
+			Form.of(EntityTypes.RABBIT).health(6).damage(-0.5).speed(0.35).traits(SNOW_WALKER, HUNTED_BY_WOLVES, HUNTED_BY_FOXES).add(Attributes.JUMP_STRENGTH, 0.2)
 				.add(Attributes.SAFE_FALL_DISTANCE, 5.0).abilities(Movement.HIGH_LEAP)
 		);
 	}
@@ -278,7 +288,7 @@ public final class FormCatalog {
 				.abilities(Movement.POUNCE)
 		);
 		add(
-			Form.of(EntityTypes.FOX).health(12).damage(1).speed(0.25).traits(NIGHT_VISION, HUNTED_BY_WOLVES).add(Attributes.SAFE_FALL_DISTANCE, 3.0)
+			Form.of(EntityTypes.FOX).health(12).damage(1).speed(0.25).traits(NIGHT_VISION, SNOW_WALKER, HUNTED_BY_WOLVES).add(Attributes.SAFE_FALL_DISTANCE, 3.0)
 				.abilities(Movement.POUNCE, Strikes.SNATCH)
 		);
 		add(
@@ -293,7 +303,7 @@ public final class FormCatalog {
 			Form.of(EntityTypes.POLAR_BEAR).health(32).damage(4).traits(FREEZE_IMMUNE, MELTS).add(Attributes.WATER_MOVEMENT_EFFICIENCY, 0.5)
 				.multiply(Attributes.ATTACK_SPEED, -0.35).abilities(Strikes.MAUL)
 		);
-		add(Form.of(EntityTypes.ARMADILLO).health(14).damage(-0.5).speed(-0.1).armor(8).abilities(Support.ROLL_UP));
+		add(Form.of(EntityTypes.ARMADILLO).health(14).damage(-0.5).speed(-0.1).armor(8).traits(SCARES_SPIDERS).abilities(Support.ROLL_UP));
 		add(
 			Form.of(EntityTypes.SNIFFER).health(34).damage(-0.5).speed(-0.2).armor(2).traits(GRAZER).add(Attributes.KNOCKBACK_RESISTANCE, 0.5)
 				.add(Attributes.LUCK, 2.0).multiply(Attributes.BLOCK_BREAK_SPEED, 0.3).abilities(Support.DIG_SEEDS)
@@ -334,34 +344,35 @@ public final class FormCatalog {
 		add(swimmer(EntityTypes.SQUID).health(14).damage(-0.5).speed(-0.6).traits(DRIES_OUT).abilities(Blasts.INK_CLOUD));
 		add(swimmer(EntityTypes.GLOW_SQUID).health(14).damage(-0.5).speed(-0.6).traits(DRIES_OUT).abilities(Blasts.GLOW_FLASH));
 		add(
-			swimmer(EntityTypes.AXOLOTL).health(16).damage(1).speed(-0.4).traits(DRIES_OUT).abilities(Support.PLAY_DEAD, Movement.DART)
+			swimmer(EntityTypes.AXOLOTL).health(16).damage(1).speed(-0.4).driesOutAfter(300).abilities(Support.PLAY_DEAD, Movement.DART)
 		);
 		// Dolphins breathe air, so no gills: they hold their breath for a long time instead.
 		add(
-			Form.of(EntityTypes.DOLPHIN).health(16).damage(2).speed(-0.6).traits(DRIES_OUT, NIGHT_VISION, SWIFT_SWIMMER).add(Attributes.WATER_MOVEMENT_EFFICIENCY, 1.0)
+			Form.of(EntityTypes.DOLPHIN).health(16).damage(2).speed(-0.6).driesOutAfter(240).traits(NIGHT_VISION, SWIFT_SWIMMER).add(Attributes.WATER_MOVEMENT_EFFICIENCY, 1.0)
 				.add(Attributes.OXYGEN_BONUS, 8.0).abilities(Movement.DOLPHIN_LEAP, Spells.ECHO_PULSE)
 		);
-		add(swimmer(EntityTypes.NAUTILUS).health(18).speed(-0.5).armor(6).traits(DRIES_OUT).abilities(Movement.NAUTILUS_DASH, Support.NAUTILUS_BREATH));
+		add(swimmer(EntityTypes.NAUTILUS).health(18).speed(-0.5).armor(6).traits(DRIES_OUT, POISON_IMMUNE).abilities(Movement.NAUTILUS_DASH, Support.NAUTILUS_BREATH));
 		add(
-			swimmer(EntityTypes.GUARDIAN).health(28).damage(2).speed(-0.5).armor(2).traits(MONSTER_KIN, HUNTED_BY_GOLEMS, DRIES_OUT, THORNS)
+			swimmer(EntityTypes.GUARDIAN).health(28).damage(2).speed(-0.5).armor(2).traits(MONSTER_KIN, HUNTED_BY_GOLEMS, THORNS)
 				.abilities(Spells.GUARDIAN_BEAM)
 		);
 	}
 
 	private static void villageAndGolems() {
-		add(Form.of(EntityTypes.VILLAGER).health(20).damage(-0.5).speed(-0.05).add(Attributes.LUCK, 2.0).abilities(Support.HAGGLE, Spells.CALL_GOLEM));
+		add(Form.of(EntityTypes.VILLAGER).health(20).damage(-0.5).speed(-0.05).add(Attributes.LUCK, 2.0).abilities(Support.HAGGLE, Spells.CALL_GOLEM)
+				.becomes(LIGHTNING, EntityTypes.WITCH).becomes(ZOMBIE_BITE, EntityTypes.ZOMBIE_VILLAGER));
 		add(Form.of(EntityTypes.WANDERING_TRADER).health(20).damage(-0.5).speed(0.1).add(Attributes.LUCK, 1.0).abilities(Support.STRANGE_WARES, Support.VANISH));
 		add(
-			Form.of(EntityTypes.IRON_GOLEM).health(50).damage(8).speed(-0.3).armor(6).traits(LAUNCH_STRIKE, NO_FALL_DAMAGE, POISON_IMMUNE)
+			Form.of(EntityTypes.IRON_GOLEM).health(50).damage(8).speed(-0.3).armor(6).traits(LAUNCH_STRIKE, NO_FALL_DAMAGE, POISON_IMMUNE, BREATHLESS)
 				.add(Attributes.KNOCKBACK_RESISTANCE, 1.0).add(Attributes.STEP_HEIGHT, 0.5).multiply(Attributes.ATTACK_SPEED, -0.6).abilities(Blasts.GROUND_SLAM)
 		);
 		add(
-			Form.of(EntityTypes.SNOW_GOLEM).health(12).damage(-0.5).speed(0.05).traits(MELTS, WATER_HURTS, FREEZE_IMMUNE, NO_FALL_DAMAGE)
+			Form.of(EntityTypes.SNOW_GOLEM).health(12).damage(-0.5).speed(0.05).traits(MELTS, WATER_HURTS, FREEZE_IMMUNE, NO_FALL_DAMAGE, BREATHLESS)
 				.abilities(Projectiles.SNOWBALL_BARRAGE)
 		);
 		add(
-			Form.of(EntityTypes.COPPER_GOLEM).health(16).speed(-0.05).armor(6).traits(POISON_IMMUNE, NO_FALL_DAMAGE).add(Attributes.STEP_HEIGHT, 0.5)
-				.abilities(Strikes.STATIC_SHOCK, Support.ITEM_MAGNET)
+			Form.of(EntityTypes.COPPER_GOLEM).health(16).speed(-0.05).armor(6).traits(POISON_IMMUNE, NO_FALL_DAMAGE, BREATHLESS).add(Attributes.STEP_HEIGHT, 0.5)
+				.abilities(Strikes.STATIC_SHOCK, Support.ITEM_MAGNET).becomes(LIGHTNING, EntityTypes.COPPER_GOLEM)
 		);
 	}
 }

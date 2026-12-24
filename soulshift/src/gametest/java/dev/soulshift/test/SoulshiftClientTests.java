@@ -2,6 +2,10 @@ package dev.soulshift.test;
 
 import com.mojang.authlib.GameProfile;
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.soulshift.client.gui.SettingsScreen;
+import dev.soulshift.client.gui.HintToast;
+import dev.soulshift.client.gui.GuideScreen;
+import dev.soulshift.Config;
 import dev.soulshift.client.Keys;
 import dev.soulshift.client.body.BodyRender;
 import dev.soulshift.client.body.BodyView;
@@ -12,6 +16,7 @@ import dev.soulshift.data.Timers;
 import dev.soulshift.form.Form;
 import dev.soulshift.form.Forms;
 import dev.soulshift.net.BodyAnims;
+import dev.soulshift.net.RulesPayload;
 import dev.soulshift.net.SoulGainedPayload;
 import dev.soulshift.world.ShapeManager;
 import java.util.ArrayList;
@@ -27,6 +32,8 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.network.chat.Component;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.Identifier;
@@ -62,6 +69,7 @@ public final class SoulshiftClientTests implements FabricClientGameTest {
 			}
 
 			this.book();
+			this.menus();
 			this.input();
 			this.hud();
 			this.context.runOnClient(client -> client.options.particles().set(ParticleStatus.MINIMAL));
@@ -148,6 +156,11 @@ public final class SoulshiftClientTests implements FabricClientGameTest {
 			this.shot("book_detail_" + form);
 		}
 
+		this.context.getInput().setCursorPos(1000, 520);
+		this.context.getInput().scroll(-40.0);
+		this.context.waitTicks(3);
+		this.shot("book_detail_zombie_changes");
+
 		this.context.runOnClient(client -> client.options.guiScale().set(4));
 		this.context.runOnClient(client -> client.resizeGui());
 		this.context.waitTicks(10);
@@ -163,6 +176,72 @@ public final class SoulshiftClientTests implements FabricClientGameTest {
 		this.context.takeScreenshot(TestScreenshotOptions.of("book_smallest").disableCounterPrefix());
 		this.context.getInput().resizeWindow(WIDTH, HEIGHT);
 		this.closeScreen();
+	}
+
+	/** The guide and the settings, and one rule that is changed with the mouse. */
+	private void menus() {
+		this.shift("minecraft:zombie");
+		this.openBook();
+		for (GuideScreen.Page page : GuideScreen.Page.values()) {
+			this.context.runOnClient(client -> {
+				GuideScreen guide = new GuideScreen(client.gui.screen() instanceof SoulBookScreen book ? book : null);
+				client.gui.setScreen(guide);
+				guide.open(page);
+			});
+			this.context.waitTicks(5);
+			this.shot("guide_" + page.name().toLowerCase(java.util.Locale.ROOT));
+		}
+
+		this.context.runOnClient(client -> {
+			SettingsScreen settings = new SettingsScreen(null);
+			client.gui.setScreen(settings);
+			settings.openTab(false);
+		});
+		this.settle(5);
+		this.shot("settings_display");
+		this.context.runOnClient(client -> ((SettingsScreen)client.gui.screen()).openTab(true));
+		this.settle(5);
+		this.shot("settings_world");
+		boolean before = this.world.getServer().computeOnServer(server -> Config.get().sunburn);
+		int[] spot = this.context.computeOnClient(client -> {
+			// the second switch: Soul Break, then sunburn
+			var button = client.gui.screen().children().stream().filter(AbstractWidget.class::isInstance).map(AbstractWidget.class::cast)
+				.filter(widget -> widget.getMessage().equals(Component.translatable("options.on")) || widget.getMessage().equals(Component.translatable("options.off")))
+				.skip(1).findFirst().orElseThrow();
+			return new int[]{(button.getX() + button.getWidth() / 2) * 2, (button.getY() + button.getHeight() / 2) * 2};
+		});
+		this.context.getInput().setCursorPos(spot[0], spot[1]);
+		this.context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		this.settle(5);
+		this.shot("settings_changed");
+		if (this.world.getServer().computeOnServer(server -> Config.get().sunburn) == before) {
+			throw new AssertionError("The settings menu did not change the rule");
+		}
+
+		this.context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		this.settle(5);
+		if (this.world.getServer().computeOnServer(server -> Config.get().sunburn) != before) {
+			throw new AssertionError("The settings menu did not change the rule back");
+		}
+
+		this.context.getInput().resizeWindow(640, 480);
+		this.context.waitTicks(10);
+		this.context.takeScreenshot(TestScreenshotOptions.of("settings_smallest").disableCounterPrefix());
+		this.context.runOnClient(client -> ((SettingsScreen)client.gui.screen()).receive(new RulesPayload(new Config(), false)));
+		this.context.waitTicks(3);
+		this.context.takeScreenshot(TestScreenshotOptions.of("settings_read_only").disableCounterPrefix());
+		this.context.runOnClient(client -> client.gui.setScreen(new GuideScreen(null)));
+		this.context.waitTicks(10);
+		this.context.takeScreenshot(TestScreenshotOptions.of("guide_smallest").disableCounterPrefix());
+		this.context.getInput().resizeWindow(WIDTH, HEIGHT);
+		this.closeScreen();
+		this.shift("minecraft:skeleton");
+		this.shot("hud_ability_names");
+		this.context.runOnClient(client -> client.gui.toastManager().addToast(new HintToast(Component.translatable("hint.soulshift.first_soul"), Component.translatable("hint.soulshift.first_soul.text", Keys.BOOK.getTranslatedKeyMessage()))));
+		this.settle(30);
+		this.shot("hint");
+		this.command("soulshift human @p");
+		this.settle(70);
 	}
 
 	private void selectInBook(final String path) {
@@ -315,6 +394,18 @@ public final class SoulshiftClientTests implements FabricClientGameTest {
 		if (swell <= 0.6F) {
 			throw new AssertionError("The creeper only swelled to " + swell);
 		}
+		this.shift("minecraft:zombie");
+		this.anim(BodyAnims.SHAKE);
+		this.settle(3);
+		if (!this.context.computeOnClient(client -> BodyView.of(client.player).body(client.player).isFullyFrozen())) {
+			throw new AssertionError("A zombie that is about to turn does not shiver");
+		}
+
+		this.settle(40);
+		if (this.context.computeOnClient(client -> BodyView.of(client.player).body(client.player).isFullyFrozen())) {
+			throw new AssertionError("The zombie never stops shivering");
+		}
+
 		this.shift("minecraft:evoker");
 		this.anim(BodyAnims.CAST);
 		this.settle(8);

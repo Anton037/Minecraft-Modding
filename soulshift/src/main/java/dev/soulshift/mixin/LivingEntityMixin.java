@@ -1,5 +1,6 @@
 package dev.soulshift.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import dev.soulshift.data.SoulData;
 import dev.soulshift.form.Trait;
 import net.minecraft.tags.FluidTags;
@@ -22,6 +23,13 @@ abstract class LivingEntityMixin {
 	@Inject(method = "canBreatheUnderwater", at = @At("HEAD"), cancellable = true)
 	private void soulshift$gills(final CallbackInfoReturnable<Boolean> cir) {
 		this.soulshift$ifHas(Trait.WATER_BREATHING, cir);
+		this.soulshift$ifHas(Trait.BREATHLESS, cir);
+	}
+
+	/** The only entity type the game asks for here is "freezing hurts extra". */
+	@ModifyExpressionValue(method = "hurtServer", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;is(Lnet/minecraft/tags/TagKey;)Z"))
+	private boolean soulshift$hatesCold(final boolean original) {
+		return original || SoulData.has((LivingEntity)(Object)this, Trait.FROST_FRAIL);
 	}
 
 	@Inject(method = "isSensitiveToWater", at = @At("HEAD"), cancellable = true)
