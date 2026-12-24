@@ -1,5 +1,6 @@
 package dev.soulshift.mixin;
 
+import dev.soulshift.ability.Summons;
 import dev.soulshift.world.Relations;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
@@ -14,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 abstract class TargetingConditionsMixin {
 	@Inject(method = "test", at = @At("HEAD"), cancellable = true)
 	private void soulshift$fooledByForm(final ServerLevel level, final @Nullable LivingEntity mob, final LivingEntity target, final CallbackInfoReturnable<Boolean> cir) {
-		if (mob != null && Relations.ignores(mob, target)) {
+		if (mob != null && (Relations.ignores(mob, target) || Summons.spares(mob, target))) {
 			cir.setReturnValue(false);
 		}
 	}

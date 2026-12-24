@@ -28,7 +28,7 @@ public final class ShapeBody {
 	/** Save keys that make one mob look different from another of the same type. */
 	private static final List<String> LOOK_KEYS = List.of(
 		"variant", "sound_variant", "Variant", "Color", "Sheared", "sheared", "Type", "type", "CollarColor", "MainGene", "HiddenGene", "RabbitType",
-		"VillagerData", "weather_state", "Strength"
+		"VillagerData", "weather_state", "Strength", "powered"
 	);
 	private static final int CUBE_SIZE = 1;
 
